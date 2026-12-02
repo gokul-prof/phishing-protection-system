@@ -12,3 +12,4 @@ build/
 *.joblib
 ml/data/raw/*
 !ml/data/raw/.gitkeep
+*.db

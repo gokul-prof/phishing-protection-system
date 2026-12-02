@@ -1,0 +1,91 @@
+from datetime import datetime, timezone
+
+import jwt
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user, oauth2_scheme
+from app.core.database import get_db
+from app.core.security import (
+    DUMMY_HASH,
+    create_access_token,
+    decode_token,
+    hash_password,
+    verify_password,
+)
+from app.models.revoked_token import RevokedToken
+from app.models.user import User
+from app.schemas.auth import RegisterRequest, TokenResponse, UserOut
+
+router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.post("/register", response_model=UserOut, status_code=201)
+def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+    email = payload.email.lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="Email already registered")
+
+    user = User(
+        email=email,
+        full_name=payload.full_name,
+        password_hash=hash_password(payload.password),
+    )
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:  # rendu request ore neram vandha
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email already registered")
+    db.refresh(user)
+    return user
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    """Form field 'username' = email."""
+    user = db.scalar(select(User).where(User.email == form.username.strip().lower()))
+    if user is None:
+        verify_password(form.password, DUMMY_HASH)  # timing same-aa irukka
+        ok = False
+    else:
+        ok = verify_password(form.password, user.password_hash) and user.is_active
+
+    if not ok:
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    token, expires_in = create_access_token(user.id)
+    return TokenResponse(access_token=token, expires_in=expires_in)
+
+
+@router.post("/logout")
+def logout(
+    token: str = Depends(oauth2_scheme),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        payload = decode_token(token)
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    db.add(
+        RevokedToken(
+            jti=payload["jti"],
+            expires_at=datetime.fromtimestamp(payload["exp"], tz=timezone.utc),
+        )
+    )
+    db.commit()
+    return {"status": "success", "message": "Logged out"}
+
+
+@router.get("/profile", response_model=UserOut)
+def profile(user: User = Depends(get_current_user)):
+    return user

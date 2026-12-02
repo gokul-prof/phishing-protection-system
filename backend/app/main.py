@@ -1,8 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import detect, health
+from app import models  # noqa: F401  (tables register aaga)
+from app.api.routes import auth, detect, health
 from app.core.config import settings
+from app.core.database import Base, engine
+
+# Dev-ku: tables auto create. Phase 5-la migrations (Alembic) use pannuvom.
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title=settings.app_name,
@@ -19,4 +24,5 @@ app.add_middleware(
 )
 
 app.include_router(health.router, prefix="/api")
+app.include_router(auth.router, prefix="/api")
 app.include_router(detect.router, prefix="/api")
