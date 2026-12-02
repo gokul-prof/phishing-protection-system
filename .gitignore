@@ -1,0 +1,14 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+.idea/
+.vscode/
+node_modules/
+build/
+.dart_tool/
+*.joblib
+ml/data/raw/*
+!ml/data/raw/.gitkeep
