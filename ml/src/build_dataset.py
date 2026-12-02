@@ -3,9 +3,11 @@ import tldextract
 from urllib.parse import urlsplit
 
 # ---------- Settings ----------
-TRANCO_TOP_N = 100_000   # Tranco-la top evlo domains-a "legitimate" nu eduthukkanum
-MAX_PER_HOST = 20        # oru host-ku max evlo URLs
-MAX_PER_DOMAIN = 300     # oru registered domain-ku max URLs (weebly.com maadhiri platforms-ku)
+TRANCO_TOP_N = 1_000_000   # Kaggle benign filter-ku: top evlo Tranco domains
+ALLOWLIST_N = 100_000      # idhu predict.py allowlist-oda same (info mattum)
+LONGTAIL_SAMPLE = 40_000   # rank 100k-1M la irundhu evlo bare domains serkkanum
+MAX_PER_HOST = 20          # oru host-ku max evlo URLs
+MAX_PER_DOMAIN = 300       # oru registered domain-ku max URLs
 SEED = 42
 
 # Internet illama work aaga (bundled suffix list use pannum)
@@ -65,16 +67,18 @@ zen = zen.drop_duplicates(subset="url")
 phish = add_columns(zen[zen["label"] == "phishing"][["url"]])
 phish["source"] = "zenodo_phishtank"
 phish = cap_per_host(phish)
+phish_domains = set(phish["registered_domain"])
 
 legit_zen = add_columns(zen[zen["label"] == "legitimate"][["url"]])
 legit_zen["source"] = "zenodo_tranco"
 print("   phishing (cap-ku apram):", len(phish), "| zenodo legit:", len(legit_zen))
 
-# ---------- 2. Tranco allowlist ----------
+# ---------- 2. Tranco load ----------
 print("2. Tranco load aaguthu...")
 tr = pd.read_csv("data/raw/tranco.csv", header=None, names=["rank", "domain"], nrows=TRANCO_TOP_N)
-tranco_set = set(tr["domain"].str.lower())
-print("   Tranco domains:", len(tranco_set))
+tr["domain"] = tr["domain"].str.lower()
+tranco_set = set(tr["domain"])
+print("   Tranco domains (filter-ku):", len(tranco_set))
 
 # ---------- 3. malicious_phish.csv benign ----------
 print("3. malicious_phish.csv benign filter aaguthu (konjam neram aagum)...")
@@ -90,6 +94,17 @@ mp["source"] = "kaggle_benign_tranco_filtered"
 mp = cap_per_host(mp)
 print("   cap-ku apram:", len(mp))
 
+# ---------- 3b. Long-tail legit domains (Tranco rank 100k-1M) ----------
+print("3b. Long-tail legit domains (rank 100k-1M)...")
+tail = tr.iloc[ALLOWLIST_N:].copy()
+tail = tail.sample(n=min(LONGTAIL_SAMPLE, len(tail)), random_state=SEED)
+tail["url"] = tail["domain"].apply(normalize)
+tail = add_columns(tail[["url"]])
+# Phishing data-la irukkura domains-a tail-la irundhu remove pannuvom (label conflict thavirkka)
+tail = tail[~tail["registered_domain"].isin(phish_domains)].copy()
+tail["source"] = "tranco_longtail"
+print("   long-tail legit domains:", len(tail))
+
 # ---------- 4. Legitimate pool: path ratio match pannu ----------
 P = len(phish)
 frac_path = phish["has_path"].mean()
@@ -97,7 +112,7 @@ n_path = int(P * frac_path)
 n_nopath = P - n_path
 print(f"4. Phishing-la path irukkura %: {frac_path:.3f} -> legit-ku path-oda {n_path}, path illama {n_nopath} vendum")
 
-pool = pd.concat([legit_zen, mp], ignore_index=True)
+pool = pd.concat([legit_zen, mp, tail], ignore_index=True)
 pool = pool.drop_duplicates(subset="url")
 pool = cap_per_host(pool)  # domain cap-a path split panna MUNNADIYE apply pannum
 pool_path = pool[pool["has_path"]]
@@ -130,6 +145,8 @@ print("\nPath irukkura % (label-wise):")
 print(final.groupby("label")["has_path"].mean().round(3))
 print("\nQuery irukkura % (label-wise):")
 print(final.groupby("label")["has_query"].mean().round(3))
+print("\nHost-la hyphen irukkura % (label-wise):")
+print(final.groupby("label")["host"].apply(lambda s: s.str.contains("-").mean()).round(3))
 print("\nSource counts:")
 print(final.groupby(["label", "source"]).size())
 print("\nTop 8 hosts PHISHING:")
