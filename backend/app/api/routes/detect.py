@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_optional_user
 from app.core.database import get_db
+from app.core.rate_limit import rate_limit
 from app.models.scan_history import ScanHistory
 from app.models.user import User
 from app.schemas.detect import (
@@ -26,7 +27,11 @@ from app.services.scan_service import record_scan
 router = APIRouter(prefix="/detect", tags=["Detection"])
 
 
-@router.post("", response_model=DetectResponse)
+@router.post(
+    "",
+    response_model=DetectResponse,
+    dependencies=[Depends(rate_limit("detect", 60))],
+)
 def detect(
     payload: DetectRequest,
     service: PredictionService = Depends(get_prediction_service),
@@ -43,7 +48,11 @@ def detect(
     return result
 
 
-@router.post("/batch", response_model=BatchResponse)
+@router.post(
+    "/batch",
+    response_model=BatchResponse,
+    dependencies=[Depends(rate_limit("detect_batch", 10))],
+)
 def detect_batch(
     payload: BatchRequest,
     service: PredictionService = Depends(get_prediction_service),

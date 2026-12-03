@@ -13,3 +13,4 @@ build/
 ml/data/raw/*
 !ml/data/raw/.gitkeep
 *.db
+logs/
