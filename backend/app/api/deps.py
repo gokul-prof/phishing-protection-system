@@ -53,3 +53,10 @@ def get_optional_user(
     if token is None:
         return None
     return _user_from_token(token, db)
+
+
+def require_admin(user: User = Depends(get_current_user)) -> User:
+    """Role ovvoru request-layum DB-la irundhu paarkkum (token-la illa)."""
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
