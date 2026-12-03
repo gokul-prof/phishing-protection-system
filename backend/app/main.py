@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import models  # noqa: F401  (tables register aaga)
-from app.api.routes import alerts, auth, detect, health, history
+from app.api.routes import alerts, auth, detect, devices, health, history, protection
 from app.core.config import settings
 from app.core.database import Base, engine
 
@@ -28,3 +28,5 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(detect.router, prefix="/api")
 app.include_router(history.router, prefix="/api")
 app.include_router(alerts.router, prefix="/api")
+app.include_router(protection.router, prefix="/api")
+app.include_router(devices.router, prefix="/api")
