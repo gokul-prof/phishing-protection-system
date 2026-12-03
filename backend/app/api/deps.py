@@ -1,3 +1,5 @@
+from typing import Optional
+
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
@@ -9,6 +11,8 @@ from app.models.revoked_token import RevokedToken
 from app.models.user import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+# Token illaadha request-um allow aagum (detect anonymous use-ku)
+oauth2_optional = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 _CREDENTIALS_ERROR = HTTPException(
     status_code=401,
@@ -17,10 +21,7 @@ _CREDENTIALS_ERROR = HTTPException(
 )
 
 
-def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
-) -> User:
+def _user_from_token(token: str, db: Session) -> User:
     try:
         payload = decode_token(token)
         jti = payload["jti"]
@@ -35,3 +36,20 @@ def get_current_user(
     if user is None or not user.is_active:
         raise _CREDENTIALS_ERROR
     return user
+
+
+def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> User:
+    return _user_from_token(token, db)
+
+
+def get_optional_user(
+    token: Optional[str] = Depends(oauth2_optional),
+    db: Session = Depends(get_db),
+) -> Optional[User]:
+    """Token illana None. Token irundhu thappaa irundha 401."""
+    if token is None:
+        return None
+    return _user_from_token(token, db)
