@@ -20,14 +20,16 @@ from app.api.routes import (
     reports,
 )
 from app.core.config import settings
-from app.core.database import Base, engine
+from app.core.database import IS_SQLITE, Base, engine
 from app.core.logging_config import setup_logging
 
 setup_logging()
 logger = logging.getLogger("app.request")
 
-# Dev-ku: tables auto create. Phase 5-la migrations (Alembic) use pannuvom.
-Base.metadata.create_all(bind=engine)
+# SQLite (tests / quick dev) na tables auto create.
+# MySQL na Alembic migrations use pannum: alembic upgrade head
+if IS_SQLITE:
+    Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title=settings.app_name,
