@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.models.alert import Alert
 from app.models.scan_history import ScanHistory
 from app.models.user import User
+from app.services.aggregate_service import update_aggregates
 
 
 def strip_query(url: str) -> str:
@@ -50,4 +51,6 @@ def record_scan(db: Session, user: User, result: dict) -> str:
         )
 
     db.commit()
+    # Counts and threat list update (user ID illama)
+    update_aggregates(db, result)
     return scan_id

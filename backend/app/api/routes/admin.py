@@ -1,23 +1,28 @@
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
 from app.core.database import get_db
 from app.models.alert import Alert
+from app.models.audit_log import AuditLog
 from app.models.device import Device
 from app.models.scan_history import ScanHistory
+from app.models.scan_statistic import ScanStatistic
+from app.models.threat_entry import ThreatEntry
 from app.models.user import User
 from app.schemas.admin import (
     AdminUserPage,
+    AuditLogPage,
+    DailyStat,
     ModelVersionOut,
     StatisticsOut,
-    ThreatOut,
     ThreatPage,
 )
+from app.services.audit_service import audit
 from app.services.prediction_service import (
     ARTIFACT_DIR,
     PredictionService,
@@ -29,9 +34,11 @@ router = APIRouter(prefix="/admin", tags=["Admin"], dependencies=[Depends(requir
 
 @router.get("/users", response_model=AdminUserPage)
 def list_users(
+    request: Request,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     q: Optional[str] = Query(None, max_length=100, description="Email search"),
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     query = select(User)
@@ -41,6 +48,7 @@ def list_users(
     items = db.scalars(
         query.order_by(User.id.desc()).offset((page - 1) * page_size).limit(page_size)
     ).all()
+    audit(db, "admin_list_users", request, user_id=admin.id)
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
@@ -48,34 +56,19 @@ def list_users(
 def list_threats(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    status: Optional[str] = Query("active", pattern="^(active|false_positive|expired)$"),
     db: Session = Depends(get_db),
 ):
-    """Phishing nu detect aana hosts (ellaa users-um serthu). Yaar scan pannaanga nu kaattaadhu."""
-    base = (
-        select(
-            ScanHistory.host.label("host"),
-            func.count().label("detections"),
-            func.max(ScanHistory.created_at).label("last_detected"),
-            func.max(ScanHistory.risk_score).label("max_risk_score"),
-        )
-        .where(ScanHistory.verdict == "phishing")
-        .group_by(ScanHistory.host)
-    )
-    total = db.scalar(select(func.count()).select_from(base.subquery()))
-    rows = db.execute(
-        base.order_by(func.count().desc(), func.max(ScanHistory.created_at).desc())
+    """threat_database-la irukkura hosts. Yaar scan pannaanga nu kaattaadhu."""
+    query = select(ThreatEntry)
+    if status:
+        query = query.where(ThreatEntry.status == status)
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    items = db.scalars(
+        query.order_by(ThreatEntry.detections.desc(), ThreatEntry.last_seen_at.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()
-    items = [
-        ThreatOut(
-            host=r.host,
-            detections=r.detections,
-            last_detected=r.last_detected,
-            max_risk_score=r.max_risk_score,
-        )
-        for r in rows
-    ]
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
@@ -105,9 +98,44 @@ def statistics(db: Session = Depends(get_db)):
     )
 
 
+@router.get("/statistics/daily", response_model=list[DailyStat])
+def daily_statistics(days: int = Query(7, ge=1, le=90), db: Session = Depends(get_db)):
+    """scan_statistics table-la irundhu naal-wise counts (fast)."""
+    since = datetime.now(timezone.utc).date() - timedelta(days=days - 1)
+    rows = db.execute(
+        select(ScanStatistic.stat_date, ScanStatistic.verdict, ScanStatistic.count)
+        .where(ScanStatistic.stat_date >= since)
+        .order_by(ScanStatistic.stat_date)
+    ).all()
+    by_date: dict = {}
+    for stat_date, verdict, n in rows:
+        by_date.setdefault(stat_date, {"legitimate": 0, "suspicious": 0, "phishing": 0})[verdict] = n
+    return [DailyStat(stat_date=d, **counts) for d, counts in sorted(by_date.items())]
+
+
+@router.get("/audit-logs", response_model=AuditLogPage)
+def list_audit_logs(
+    request: Request,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    action: Optional[str] = Query(None, max_length=50),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    query = select(AuditLog)
+    if action:
+        query = query.where(AuditLog.action == action)
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    items = db.scalars(
+        query.order_by(AuditLog.id.desc()).offset((page - 1) * page_size).limit(page_size)
+    ).all()
+    audit(db, "admin_view_audit_logs", request, user_id=admin.id)
+    return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+
 @router.get("/model-versions", response_model=list[ModelVersionOut])
 def model_versions(service: PredictionService = Depends(get_prediction_service)):
-    """Ippo oru current model mattum. Version history table Phase 5-la varum."""
+    """Ippo oru current model mattum. Version history Step 5B-la varum."""
     info = service.info
     model_file = ARTIFACT_DIR / "best_model.joblib"
     modified = (

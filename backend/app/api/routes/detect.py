@@ -17,6 +17,7 @@ from app.schemas.detect import (
     DetectResponse,
 )
 from app.schemas.history import ScanOut
+from app.services.override_service import apply_overrides
 from app.services.prediction_service import (
     InvalidURLError,
     PredictionService,
@@ -44,6 +45,7 @@ def detect(
     except InvalidURLError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
+    result = apply_overrides(db, result)
     result["scan_id"] = record_scan(db, user, result) if user else None
     return result
 
@@ -62,7 +64,7 @@ def detect_batch(
     results = []
     for url in payload.urls:
         try:
-            r = service.predict(url)
+            r = apply_overrides(db, service.predict(url))
             r["scan_id"] = record_scan(db, user, r)
             results.append(BatchItem(url=url, result=r))
         except InvalidURLError as e:

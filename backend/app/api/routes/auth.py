@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +20,7 @@ from app.core.security import (
 from app.models.revoked_token import RevokedToken
 from app.models.user import User
 from app.schemas.auth import RegisterRequest, TokenResponse, UserOut
+from app.services.audit_service import audit
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -30,7 +31,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     status_code=201,
     dependencies=[Depends(rate_limit("register", 5))],
 )
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+def register(request: Request, payload: RegisterRequest, db: Session = Depends(get_db)):
     email = payload.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="Email already registered")
@@ -47,6 +48,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=409, detail="Email already registered")
     db.refresh(user)
+    audit(db, "register", request, user_id=user.id)
     return user
 
 
@@ -55,7 +57,11 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     response_model=TokenResponse,
     dependencies=[Depends(rate_limit("login", 10))],
 )
-def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login(
+    request: Request,
+    form: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+):
     """Form field 'username' = email."""
     user = db.scalar(select(User).where(User.email == form.username.strip().lower()))
     if user is None:
@@ -65,6 +71,14 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         ok = verify_password(form.password, user.password_hash) and user.is_active
 
     if not ok:
+        # Theriyaadha account-ku email store pannaadhu (password type pannirukkalaam)
+        audit(
+            db,
+            "login_failed",
+            request,
+            user_id=user.id if user else None,
+            detail="wrong password or inactive account" if user else "unknown account",
+        )
         raise HTTPException(
             status_code=401,
             detail="Incorrect email or password",
@@ -72,11 +86,13 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         )
 
     token, expires_in = create_access_token(user.id)
+    audit(db, "login_success", request, user_id=user.id)
     return TokenResponse(access_token=token, expires_in=expires_in)
 
 
 @router.post("/logout")
 def logout(
+    request: Request,
     token: str = Depends(oauth2_scheme),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -93,6 +109,7 @@ def logout(
         )
     )
     db.commit()
+    audit(db, "logout", request, user_id=user.id)
     return {"status": "success", "message": "Logged out"}
 
 

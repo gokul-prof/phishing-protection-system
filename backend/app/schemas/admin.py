@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
@@ -23,10 +23,15 @@ class AdminUserPage(BaseModel):
 
 
 class ThreatOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     host: str
+    source: str
+    status: str
     detections: int
-    last_detected: Optional[datetime]
-    max_risk_score: Optional[float]
+    confidence: Optional[float]
+    first_seen_at: datetime
+    last_seen_at: datetime
 
 
 class ThreatPage(BaseModel):
@@ -45,6 +50,32 @@ class StatisticsOut(BaseModel):
     scans_last_24h: int
     total_alerts: int
     unread_alerts: int
+
+
+class DailyStat(BaseModel):
+    stat_date: date
+    legitimate: int
+    suspicious: int
+    phishing: int
+
+
+class AuditLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: Optional[int]
+    action: str
+    target: Optional[str]
+    ip_address: Optional[str]
+    detail: Optional[str]
+    created_at: datetime
+
+
+class AuditLogPage(BaseModel):
+    items: list[AuditLogOut]
+    total: int
+    page: int
+    page_size: int
 
 
 class ModelVersionOut(BaseModel):

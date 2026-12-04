@@ -10,10 +10,12 @@ from fastapi.responses import JSONResponse
 from app import models  # noqa: F401  (tables register aaga)
 from app.api.routes import (
     admin,
+    admin_false_positives,
     alerts,
     auth,
     detect,
     devices,
+    false_positives,
     health,
     history,
     protection,
@@ -99,4 +101,6 @@ app.include_router(alerts.router, prefix="/api")
 app.include_router(protection.router, prefix="/api")
 app.include_router(devices.router, prefix="/api")
 app.include_router(reports.router, prefix="/api")
+app.include_router(false_positives.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
+app.include_router(admin_false_positives.router, prefix="/api")

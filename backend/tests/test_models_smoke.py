@@ -45,5 +45,9 @@ def test_new_tables_insert_and_read():
         log = db.scalar(select(AuditLog).where(AuditLog.user_id == user.id))
         assert log.action == "login"
 
-        stat = db.scalar(select(ScanStatistic).where(ScanStatistic.verdict == "phishing"))
+        stat = db.scalar(
+            select(ScanStatistic).where(
+                ScanStatistic.stat_date == date(2000, 1, 1), ScanStatistic.verdict == "phishing"
+            )
+        )
         assert stat.count == 3
