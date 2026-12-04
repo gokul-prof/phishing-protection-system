@@ -18,16 +18,10 @@ from app.schemas.admin import (
     AdminUserPage,
     AuditLogPage,
     DailyStat,
-    ModelVersionOut,
     StatisticsOut,
     ThreatPage,
 )
 from app.services.audit_service import audit
-from app.services.prediction_service import (
-    ARTIFACT_DIR,
-    PredictionService,
-    get_prediction_service,
-)
 
 router = APIRouter(prefix="/admin", tags=["Admin"], dependencies=[Depends(require_admin)])
 
@@ -131,26 +125,3 @@ def list_audit_logs(
     ).all()
     audit(db, "admin_view_audit_logs", request, user_id=admin.id)
     return {"items": items, "total": total, "page": page, "page_size": page_size}
-
-
-@router.get("/model-versions", response_model=list[ModelVersionOut])
-def model_versions(service: PredictionService = Depends(get_prediction_service)):
-    """Ippo oru current model mattum. Version history Step 5B-la varum."""
-    info = service.info
-    model_file = ARTIFACT_DIR / "best_model.joblib"
-    modified = (
-        datetime.fromtimestamp(model_file.stat().st_mtime, tz=timezone.utc)
-        if model_file.exists()
-        else None
-    )
-    return [
-        ModelVersionOut(
-            version="current",
-            model_name=info["model_name"],
-            threshold=float(info["threshold"]),
-            selected_by=info.get("selected_by"),
-            train_rows=info.get("train_rows"),
-            test_metrics=info.get("test_metrics", {}),
-            model_file_modified=modified,
-        )
-    ]

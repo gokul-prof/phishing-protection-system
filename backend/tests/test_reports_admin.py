@@ -76,5 +76,5 @@ def test_admin_statistics_and_model_versions():
     assert set(stats["scans_by_verdict"]) == {"legitimate", "suspicious", "phishing"}
 
     versions = client.get("/api/admin/model-versions", headers=hdr(admin)).json()
-    assert len(versions) == 1
+    assert len(versions) >= 1
     assert versions[0]["model_name"]

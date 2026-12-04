@@ -82,7 +82,10 @@ class ModelVersionOut(BaseModel):
     version: str
     model_name: str
     threshold: float
-    selected_by: Optional[str]
     train_rows: Optional[int]
     test_metrics: dict
-    model_file_modified: Optional[datetime]
+    artifact_sha256: Optional[str]
+    is_active: bool
+    is_serving: bool
+    notes: Optional[str]
+    created_at: Optional[datetime]

@@ -11,6 +11,7 @@ from app import models  # noqa: F401  (tables register aaga)
 from app.api.routes import (
     admin,
     admin_false_positives,
+    admin_models,
     alerts,
     auth,
     detect,
@@ -104,3 +105,4 @@ app.include_router(reports.router, prefix="/api")
 app.include_router(false_positives.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 app.include_router(admin_false_positives.router, prefix="/api")
+app.include_router(admin_models.router, prefix="/api")
