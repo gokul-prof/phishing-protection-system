@@ -1,25 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../shell/main_shell.dart';
-
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
-
-  @override
-  State<SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<SplashScreen> {
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(const Duration(milliseconds: 1500), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainShell()),
-      );
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +16,8 @@ class _SplashScreenState extends State<SplashScreen> {
             Text('Phishing Protection', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 8),
             Text('Browse safely', style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 32),
+            const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
           ],
         ),
       ),

@@ -1,18 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'core/network/api_client.dart';
+import 'core/storage/token_storage.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
-import 'features/splash/splash_screen.dart';
+import 'features/auth/auth_controller.dart';
+import 'features/auth/auth_gate.dart';
+import 'features/auth/auth_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   final themeController = ThemeController();
   await themeController.load();
 
+  final tokens = TokenStorage();
+  final api = ApiClient(tokens);
+  final authController = AuthController(AuthRepository(api, tokens));
+
   runApp(
-    ChangeNotifierProvider.value(
-      value: themeController,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: themeController),
+        ChangeNotifierProvider.value(value: authController),
+        Provider.value(value: api),
+      ],
       child: const PhishingProtectionApp(),
     ),
   );
@@ -30,7 +43,7 @@ class PhishingProtectionApp extends StatelessWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
-      home: const SplashScreen(),
+      home: const AuthGate(),
     );
   }
 }
