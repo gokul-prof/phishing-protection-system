@@ -60,4 +60,12 @@ class AuthController extends ChangeNotifier {
     _user = null;
     _set(AuthStatus.unauthenticated);
   }
+
+  /// Token expire aana (401) apram: local token delete panni login screen-ku anuppum.
+  Future<void> handleSessionExpired() async {
+    if (_status != AuthStatus.authenticated) return;
+    await _repo.clearToken();
+    _user = null;
+    _set(AuthStatus.unauthenticated);
+  }
 }

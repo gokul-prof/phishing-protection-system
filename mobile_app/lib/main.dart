@@ -18,6 +18,8 @@ Future<void> main() async {
   final tokens = TokenStorage();
   final api = ApiClient(tokens);
   final authController = AuthController(AuthRepository(api, tokens));
+  // Token expire aana (401) automatic-aa login screen-ku
+  api.onUnauthorized = authController.handleSessionExpired;
 
   runApp(
     MultiProvider(

@@ -23,6 +23,10 @@ class ApiClient {
   ApiClient(this._tokens);
 
   final TokenStorage _tokens;
+
+  /// Login pannina request-ku 401 vandha (token expire), idhu call aagum.
+  void Function()? onUnauthorized;
+
   static const Duration _timeout = Duration(seconds: 15);
   static const String _unreachable =
       'Cannot reach the server. Check the USB connection and that the backend is running.';
@@ -44,7 +48,7 @@ class ApiClient {
 
   Future<dynamic> get(String path, {bool auth = true}) async {
     final headers = await _headers(auth: auth);
-    return _send(() => http.get(_uri(path), headers: headers));
+    return _send(() => http.get(_uri(path), headers: headers), auth: auth);
   }
 
   Future<dynamic> postJson(
@@ -55,16 +59,33 @@ class ApiClient {
     final headers = await _headers(auth: auth, contentType: 'application/json');
     return _send(
       () => http.post(_uri(path), headers: headers, body: jsonEncode(body)),
+      auth: auth,
     );
   }
 
   /// Login endpoint form-encoded (OAuth2 password form) edhirpaarkkum.
   Future<dynamic> postForm(String path, Map<String, String> body) async {
     final headers = await _headers(auth: false);
-    return _send(() => http.post(_uri(path), headers: headers, body: body));
+    return _send(
+      () => http.post(_uri(path), headers: headers, body: body),
+      auth: false,
+    );
   }
 
-  Future<dynamic> _send(Future<http.Response> Function() request) async {
+  Future<dynamic> patch(String path, {bool auth = true}) async {
+    final headers = await _headers(auth: auth);
+    return _send(() => http.patch(_uri(path), headers: headers), auth: auth);
+  }
+
+  Future<dynamic> delete(String path, {bool auth = true}) async {
+    final headers = await _headers(auth: auth);
+    return _send(() => http.delete(_uri(path), headers: headers), auth: auth);
+  }
+
+  Future<dynamic> _send(
+    Future<http.Response> Function() request, {
+    required bool auth,
+  }) async {
     http.Response response;
     try {
       response = await request().timeout(_timeout);
@@ -80,7 +101,13 @@ class ApiClient {
       if (response.bodyBytes.isEmpty) return null;
       return jsonDecode(utf8.decode(response.bodyBytes));
     }
-    throw ApiException(_errorMessage(response), statusCode: response.statusCode);
+
+    final error = ApiException(
+      _errorMessage(response),
+      statusCode: response.statusCode,
+    );
+    if (auth && error.isUnauthorized) onUnauthorized?.call();
+    throw error;
   }
 
   String _errorMessage(http.Response response) {

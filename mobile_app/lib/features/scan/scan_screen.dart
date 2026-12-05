@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/network/api_client.dart';
+import '../alerts/alerts_controller.dart';
 import 'detect_result.dart';
 import 'scan_repository.dart';
 import 'verdict_card.dart';
@@ -44,6 +45,7 @@ class _ScanScreenState extends State<ScanScreen> {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     final repo = _repo();
+    final alerts = context.read<AlertsController>();
     setState(() {
       _loading = true;
       _error = null;
@@ -52,6 +54,8 @@ class _ScanScreenState extends State<ScanScreen> {
     try {
       final result = await repo.detect(_url.text.trim());
       if (mounted) setState(() => _result = result);
+      // Phishing/suspicious na pudhu alert create aagirukkum, badge update aagattum
+      alerts.refreshUnreadCount();
     } on ApiException catch (e) {
       final message = e.statusCode == 422
           ? 'Please enter a valid link, for example https://example.com'
