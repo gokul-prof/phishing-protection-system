@@ -5,9 +5,13 @@ import '../../core/network/api_client.dart';
 import '../alerts/alerts_controller.dart';
 import '../alerts/alerts_repository.dart';
 import '../alerts/alerts_screen.dart';
+import '../devices/device_storage.dart';
+import '../devices/devices_repository.dart';
 import '../history/history_controller.dart';
 import '../history/history_repository.dart';
 import '../history/history_screen.dart';
+import '../home/dashboard_repository.dart';
+import '../home/home_controller.dart';
 import '../home/home_screen.dart';
 import '../scan/scan_screen.dart';
 import '../settings/settings_screen.dart';
@@ -41,6 +45,16 @@ class _MainShellState extends State<MainShell> {
         ChangeNotifierProvider(
           create: (ctx) => HistoryController(HistoryRepository(ctx.read<ApiClient>()))..refresh(),
         ),
+        ChangeNotifierProvider(
+          create: (ctx) {
+            final api = ctx.read<ApiClient>();
+            return HomeController(
+              DashboardRepository(api),
+              DevicesRepository(api),
+              DeviceStorage(),
+            )..refresh();
+          },
+        ),
       ],
       child: Builder(
         builder: (context) {
@@ -52,6 +66,7 @@ class _MainShellState extends State<MainShell> {
               onDestinationSelected: (i) {
                 setState(() => _index = i);
                 final alerts = context.read<AlertsController>();
+                if (i == 0) context.read<HomeController>().refresh();
                 if (i == 2) context.read<HistoryController>().refresh();
                 if (i == 3) {
                   alerts.refresh();

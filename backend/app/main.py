@@ -21,6 +21,7 @@ from app.api.routes import (
     history,
     protection,
     reports,
+    stats,
 )
 from app.core.config import settings
 from app.core.database import IS_SQLITE, Base, engine
@@ -103,6 +104,7 @@ app.include_router(protection.router, prefix="/api")
 app.include_router(devices.router, prefix="/api")
 app.include_router(reports.router, prefix="/api")
 app.include_router(false_positives.router, prefix="/api")
+app.include_router(stats.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 app.include_router(admin_false_positives.router, prefix="/api")
 app.include_router(admin_models.router, prefix="/api")

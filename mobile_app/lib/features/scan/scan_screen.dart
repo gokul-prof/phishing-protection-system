@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../core/network/api_client.dart';
 import '../alerts/alerts_controller.dart';
 import 'detect_result.dart';
+import 'qr_payload.dart';
+import 'qr_scanner_screen.dart';
 import 'scan_repository.dart';
 import 'verdict_card.dart';
 
@@ -39,6 +41,34 @@ class _ScanScreenState extends State<ScanScreen> {
       _result = null;
       _error = null;
     });
+  }
+
+  Future<void> _scanQr() async {
+    final value = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+    );
+    if (value == null || !mounted) return;
+
+    switch (classifyQrPayload(value)) {
+      case QrKind.webLink:
+        setState(() {
+          _url.text = value;
+          _result = null;
+          _error = null;
+        });
+        await _check();
+      case QrKind.payment:
+        setState(() {
+          _result = null;
+          _error = 'This is a payment (UPI) QR code, not a web link. '
+              'Check the payee name carefully before you pay.';
+        });
+      case QrKind.other:
+        setState(() {
+          _result = null;
+          _error = 'This QR code does not contain a web link.';
+        });
+    }
   }
 
   Future<void> _check() async {
@@ -93,12 +123,21 @@ class _ScanScreenState extends State<ScanScreen> {
     final theme = Theme.of(context);
     final result = _result;
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan a link')),
+      appBar: AppBar(
+        title: const Text('Scan a link'),
+        actions: [
+          IconButton(
+            tooltip: 'Scan QR code',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: _loading ? null : _scanQr,
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Paste a link you received by SMS, email or chat before you open it.',
+            'Paste a link you received by SMS, email or chat, or scan a QR code, before you open it.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
@@ -153,6 +192,12 @@ class _ScanScreenState extends State<ScanScreen> {
                   )
                 : const Icon(Icons.search),
             label: Text(_loading ? 'Checking...' : 'Check link'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _loading ? null : _scanQr,
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text('Scan QR code'),
           ),
           if (_error != null) ...[
             const SizedBox(height: 16),

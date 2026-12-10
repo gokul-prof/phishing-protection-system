@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/theme_controller.dart';
 import '../auth/auth_controller.dart';
+import '../devices/devices_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -40,6 +41,16 @@ class SettingsScreen extends StatelessWidget {
               leading: const Icon(Icons.person_outline),
               title: Text(user?.fullName ?? ''),
               subtitle: Text(user?.email ?? ''),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.devices),
+              title: const Text('My devices'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DevicesScreen()),
+              ),
             ),
           ),
           const SizedBox(height: 8),
