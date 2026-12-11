@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import 'detect_result.dart';
 
@@ -15,8 +16,11 @@ IconData verdictIcon(Verdict verdict) => switch (verdict) {
       Verdict.legitimate => Icons.verified_user,
     };
 
-String verdictLabel(Verdict verdict) => switch (verdict) {
-      Verdict.phishing => 'Dangerous',
-      Verdict.suspicious => 'Suspicious',
-      Verdict.legitimate => 'Safe',
-    };
+String verdictLabel(Verdict verdict) {
+  final s = AppStrings.current;
+  return switch (verdict) {
+    Verdict.phishing => s.dangerous,
+    Verdict.suspicious => s.suspicious,
+    Verdict.legitimate => s.safe,
+  };
+}

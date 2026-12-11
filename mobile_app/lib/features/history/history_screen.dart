@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/app_strings.dart';
+import '../../core/i18n/i18n_extension.dart';
 import '../../shared/time_format.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_state.dart';
@@ -35,7 +37,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.dispose();
   }
 
-  Widget _filters(HistoryController c) {
+  Widget _filters(HistoryController c, AppStrings s) {
     Widget chip(String label, Verdict? value) => Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(
@@ -49,16 +51,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
         children: [
-          chip('All', null),
-          chip('Dangerous', Verdict.phishing),
-          chip('Suspicious', Verdict.suspicious),
-          chip('Safe', Verdict.legitimate),
+          chip(s.filterAll, null),
+          chip(s.dangerous, Verdict.phishing),
+          chip(s.suspicious, Verdict.suspicious),
+          chip(s.safe, Verdict.legitimate),
         ],
       ),
     );
   }
 
-  Widget _body(HistoryController c) {
+  Widget _body(HistoryController c, AppStrings s) {
     if (c.loading && c.items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -68,10 +70,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (c.items.isEmpty) {
       return EmptyState(
         icon: Icons.history,
-        title: c.filter == null ? 'No scans yet' : 'No results',
-        message: c.filter == null
-            ? 'Links you check will appear here.'
-            : 'No scans match this filter.',
+        title: c.filter == null ? s.noScansTitle : s.noResultsTitle,
+        message: c.filter == null ? s.noScansMsg : s.noResultsMsg,
       );
     }
     return RefreshIndicator(
@@ -106,18 +106,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     final c = context.watch<HistoryController>();
     return Scaffold(
-      appBar: AppBar(title: const Text('History')),
+      appBar: AppBar(title: Text(s.historyTitle)),
       body: Column(
         children: [
-          _filters(c),
+          _filters(c, s),
           if (c.error != null && c.items.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Text(c.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ),
-          Expanded(child: _body(c)),
+          Expanded(child: _body(c, s)),
         ],
       ),
     );

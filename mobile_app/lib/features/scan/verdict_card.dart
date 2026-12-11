@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/app_strings.dart';
+import '../../core/i18n/i18n_extension.dart';
 import '../../core/theme/app_theme.dart';
 import 'detect_result.dart';
 
@@ -9,33 +11,31 @@ class VerdictCard extends StatelessWidget {
   final DetectResult result;
   final VoidCallback? onReportSafe;
 
-  (Color, IconData, String, String) _style() => switch (result.verdict) {
+  (Color, IconData, String, String) _style(AppStrings s) => switch (result.verdict) {
         Verdict.phishing => (
             AppTheme.danger,
             Icons.gpp_bad,
-            'Dangerous: possible phishing',
-            'Do not open this link and do not enter any password, card or personal details.',
+            s.verdictPhishingTitle,
+            s.advicePhishing,
           ),
         Verdict.suspicious => (
             AppTheme.warning,
             Icons.warning_amber_rounded,
-            'Suspicious link',
-            'Be careful. Open the service from its official app or a bookmark you trust instead of this link.',
+            s.verdictSuspiciousTitle,
+            s.adviceSuspicious,
           ),
         Verdict.legitimate => (
             AppTheme.safe,
             Icons.verified_user,
-            'No warning signs found',
-            'This is not a guarantee of safety. Always check the address before entering sensitive data.',
+            s.verdictSafeTitle,
+            s.adviceSafe,
           ),
       };
 
-  String _reasonText() {
-    if (result.reason == 'ML model') return 'Analysis of the link text';
-    if (result.reason.startsWith('Reviewed by admin')) {
-      return 'Reviewed by our team: reported safe';
-    }
-    if (result.reason.contains('allowlist')) return 'Well-known website';
+  String _reasonText(AppStrings s) {
+    if (result.reason == 'ML model') return s.reasonModel;
+    if (result.reason.startsWith('Reviewed by admin')) return s.reasonAdmin;
+    if (result.reason.contains('allowlist')) return s.reasonAllowlist;
     return result.reason;
   }
 
@@ -44,7 +44,8 @@ class VerdictCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (color, icon, title, advice) = _style();
+    final s = context.s;
+    final (color, icon, title, advice) = _style(s);
     final canReport = onReportSafe != null && result.verdict != Verdict.legitimate;
 
     return Card(
@@ -74,15 +75,15 @@ class VerdictCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Text('Website', style: theme.textTheme.labelMedium),
+            Text(s.website, style: theme.textTheme.labelMedium),
             SelectableText(result.host, style: theme.textTheme.bodyLarge),
             const SizedBox(height: 12),
-            Text('How we decided', style: theme.textTheme.labelMedium),
-            Text(_reasonText(), style: theme.textTheme.bodyMedium),
+            Text(s.howDecided, style: theme.textTheme.labelMedium),
+            Text(_reasonText(s), style: theme.textTheme.bodyMedium),
             if (_showScore) ...[
               const SizedBox(height: 12),
               Text(
-                'Risk score: ${result.riskScore!.toStringAsFixed(2)}',
+                s.riskScore(result.riskScore!.toStringAsFixed(2)),
                 style: theme.textTheme.labelMedium,
               ),
               const SizedBox(height: 4),
@@ -97,7 +98,7 @@ class VerdictCard extends StatelessWidget {
             Text(advice, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 12),
             Text(
-              result.disclaimer,
+              s.disclaimer,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -107,7 +108,7 @@ class VerdictCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: onReportSafe,
                 icon: const Icon(Icons.flag_outlined),
-                label: const Text('This is a safe site (report)'),
+                label: Text(s.reportSafeButton),
               ),
             ],
           ],

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/i18n_extension.dart';
 import '../../core/network/api_client.dart';
 import '../alerts/alerts_controller.dart';
 import '../alerts/alerts_repository.dart';
@@ -58,6 +59,7 @@ class _MainShellState extends State<MainShell> {
       ],
       child: Builder(
         builder: (context) {
+          final s = context.s;
           final unread = context.watch<AlertsController>().unreadCount;
           return Scaffold(
             body: IndexedStack(index: _index, children: _screens),
@@ -75,20 +77,20 @@ class _MainShellState extends State<MainShell> {
                 }
               },
               destinations: [
-                const NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Home',
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home),
+                  label: s.navHome,
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.search),
-                  selectedIcon: Icon(Icons.search),
-                  label: 'Scan',
+                NavigationDestination(
+                  icon: const Icon(Icons.search),
+                  selectedIcon: const Icon(Icons.search),
+                  label: s.navScan,
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.history),
-                  selectedIcon: Icon(Icons.history),
-                  label: 'History',
+                NavigationDestination(
+                  icon: const Icon(Icons.history),
+                  selectedIcon: const Icon(Icons.history),
+                  label: s.navHistory,
                 ),
                 NavigationDestination(
                   icon: Badge(
@@ -101,12 +103,12 @@ class _MainShellState extends State<MainShell> {
                     label: Text('$unread'),
                     child: const Icon(Icons.notifications),
                   ),
-                  label: 'Alerts',
+                  label: s.navAlerts,
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings),
-                  label: 'Settings',
+                NavigationDestination(
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings),
+                  label: s.navSettings,
                 ),
               ],
             ),

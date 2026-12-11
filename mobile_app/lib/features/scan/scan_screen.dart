@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/app_strings.dart';
+import '../../core/i18n/i18n_extension.dart';
 import '../../core/network/api_client.dart';
 import '../alerts/alerts_controller.dart';
 import 'detect_result.dart';
@@ -49,6 +51,7 @@ class _ScanScreenState extends State<ScanScreen> {
     );
     if (value == null || !mounted) return;
 
+    final s = AppStrings.current;
     switch (classifyQrPayload(value)) {
       case QrKind.webLink:
         setState(() {
@@ -60,13 +63,12 @@ class _ScanScreenState extends State<ScanScreen> {
       case QrKind.payment:
         setState(() {
           _result = null;
-          _error = 'This is a payment (UPI) QR code, not a web link. '
-              'Check the payee name carefully before you pay.';
+          _error = s.qrPayment;
         });
       case QrKind.other:
         setState(() {
           _result = null;
-          _error = 'This QR code does not contain a web link.';
+          _error = s.qrNotLink;
         });
     }
   }
@@ -87,9 +89,7 @@ class _ScanScreenState extends State<ScanScreen> {
       // Phishing/suspicious na pudhu alert create aagirukkum, badge update aagattum
       alerts.refreshUnreadCount();
     } on ApiException catch (e) {
-      final message = e.statusCode == 422
-          ? 'Please enter a valid link, for example https://example.com'
-          : e.message;
+      final message = e.statusCode == 422 ? AppStrings.current.invalidLink : e.message;
       if (mounted) setState(() => _error = message);
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -101,6 +101,7 @@ class _ScanScreenState extends State<ScanScreen> {
     if (scanId == null) return;
     final repo = _repo();
     final messenger = ScaffoldMessenger.of(context);
+    final s = AppStrings.current;
 
     final comment = await showDialog<String>(
       context: context,
@@ -110,9 +111,7 @@ class _ScanScreenState extends State<ScanScreen> {
 
     try {
       await repo.reportFalsePositive(scanId, comment);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Thanks! Your report was sent for review.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(s.reportSent)));
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -121,13 +120,14 @@ class _ScanScreenState extends State<ScanScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = context.s;
     final result = _result;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scan a link'),
+        title: Text(s.scanTitle),
         actions: [
           IconButton(
-            tooltip: 'Scan QR code',
+            tooltip: s.scanQr,
             icon: const Icon(Icons.qr_code_scanner),
             onPressed: _loading ? null : _scanQr,
           ),
@@ -136,10 +136,7 @@ class _ScanScreenState extends State<ScanScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            'Paste a link you received by SMS, email or chat, or scan a QR code, before you open it.',
-            style: theme.textTheme.bodyMedium,
-          ),
+          Text(s.scanIntro, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 16),
           Form(
             key: _formKey,
@@ -159,24 +156,20 @@ class _ScanScreenState extends State<ScanScreen> {
                 }
               },
               decoration: InputDecoration(
-                labelText: 'Link (URL)',
+                labelText: s.linkLabel,
                 hintText: 'https://example.com/login',
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
-                  tooltip: 'Paste',
+                  tooltip: s.paste,
                   icon: const Icon(Icons.content_paste),
                   onPressed: _loading ? null : _paste,
                 ),
               ),
               validator: (v) {
                 final value = (v ?? '').trim();
-                if (value.isEmpty) return 'Enter or paste a link';
-                if (value.length < 3 || value.length > 2048) {
-                  return 'Link length is not valid';
-                }
-                if (RegExp(r'\s').hasMatch(value)) {
-                  return 'A link cannot contain spaces';
-                }
+                if (value.isEmpty) return s.enterLink;
+                if (value.length < 3 || value.length > 2048) return s.linkLength;
+                if (RegExp(r'\s').hasMatch(value)) return s.noSpaces;
                 return null;
               },
             ),
@@ -191,13 +184,13 @@ class _ScanScreenState extends State<ScanScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.search),
-            label: Text(_loading ? 'Checking...' : 'Check link'),
+            label: Text(_loading ? s.checking : s.checkLink),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _loading ? null : _scanQr,
             icon: const Icon(Icons.qr_code_scanner),
-            label: const Text('Scan QR code'),
+            label: Text(s.scanQr),
           ),
           if (_error != null) ...[
             const SizedBox(height: 16),
@@ -234,23 +227,22 @@ class _ReportDialogState extends State<_ReportDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     return AlertDialog(
-      title: const Text('Report as safe'),
+      title: Text(s.reportTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Our team will review this website. Only report sites you are sure are safe.',
-          ),
+          Text(s.reportBody),
           const SizedBox(height: 12),
           TextField(
             controller: _comment,
             maxLength: 500,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Comment (optional)',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: s.commentOptional,
+              border: const OutlineInputBorder(),
             ),
           ),
         ],
@@ -258,11 +250,11 @@ class _ReportDialogState extends State<_ReportDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(s.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_comment.text.trim()),
-          child: const Text('Send report'),
+          child: Text(s.sendReport),
         ),
       ],
     );

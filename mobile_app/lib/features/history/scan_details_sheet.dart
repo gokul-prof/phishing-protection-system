@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/app_strings.dart';
+import '../../core/i18n/i18n_extension.dart';
 import '../../core/network/api_client.dart';
 import '../../shared/time_format.dart';
 import '../scan/verdict_style.dart';
@@ -26,26 +28,25 @@ class _ScanDetails extends StatelessWidget {
   final ScanItem item;
   final HistoryController controller;
 
-  String _reasonText() {
-    if (item.reason == 'ML model') return 'Analysis of the link text';
-    if (item.reason.startsWith('Reviewed by admin')) {
-      return 'Reviewed by our team: reported safe';
-    }
-    if (item.reason.contains('allowlist')) return 'Well-known website';
+  String _reasonText(AppStrings s) {
+    if (item.reason == 'ML model') return s.reasonModel;
+    if (item.reason.startsWith('Reviewed by admin')) return s.reasonAdmin;
+    if (item.reason.contains('allowlist')) return s.reasonAllowlist;
     return item.reason;
   }
 
   Future<void> _delete(BuildContext context) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final s = AppStrings.current;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this scan?'),
-        content: const Text('It will be removed from your history.'),
+        title: Text(s.deleteScanTitle),
+        content: Text(s.deleteScanBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.cancel)),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(s.delete)),
         ],
       ),
     );
@@ -53,7 +54,7 @@ class _ScanDetails extends StatelessWidget {
     try {
       await controller.delete(item.scanId);
       navigator.pop();
-      messenger.showSnackBar(const SnackBar(content: Text('Scan deleted')));
+      messenger.showSnackBar(SnackBar(content: Text(s.scanDeleted)));
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -62,6 +63,7 @@ class _ScanDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = context.s;
     final color = verdictColor(item.verdict);
     final showScore = item.reason == 'ML model' && item.riskScore != null;
 
@@ -83,21 +85,21 @@ class _ScanDetails extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Website', style: theme.textTheme.labelMedium),
+            Text(s.website, style: theme.textTheme.labelMedium),
             SelectableText(item.host, style: theme.textTheme.bodyLarge),
             const SizedBox(height: 12),
-            Text('Link (query part not stored)', style: theme.textTheme.labelMedium),
+            Text(s.detailsLink, style: theme.textTheme.labelMedium),
             SelectableText(item.url, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 12),
-            Text('How we decided', style: theme.textTheme.labelMedium),
-            Text(_reasonText(), style: theme.textTheme.bodyMedium),
+            Text(s.howDecided, style: theme.textTheme.labelMedium),
+            Text(_reasonText(s), style: theme.textTheme.bodyMedium),
             if (showScore) ...[
               const SizedBox(height: 12),
-              Text('Risk score', style: theme.textTheme.labelMedium),
+              Text(s.riskScoreLabel, style: theme.textTheme.labelMedium),
               Text(item.riskScore!.toStringAsFixed(2), style: theme.textTheme.bodyMedium),
             ],
             const SizedBox(height: 12),
-            Text('Checked', style: theme.textTheme.labelMedium),
+            Text(s.checkedAt, style: theme.textTheme.labelMedium),
             Text(formatDateTime(item.createdAt), style: theme.textTheme.bodyMedium),
             const SizedBox(height: 24),
             Row(
@@ -106,14 +108,14 @@ class _ScanDetails extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => _delete(context),
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('Delete'),
+                    label: Text(s.delete),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Close'),
+                    child: Text(s.close),
                   ),
                 ),
               ],

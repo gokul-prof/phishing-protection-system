@@ -1,3 +1,5 @@
+import '../core/i18n/app_strings.dart';
+
 const List<String> _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
@@ -10,11 +12,12 @@ DateTime parseServerTime(String value) {
 }
 
 String timeAgo(DateTime time) {
+  final s = AppStrings.current;
   final diff = DateTime.now().difference(time);
-  if (diff.inSeconds < 60) return 'just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
-  if (diff.inHours < 24) return '${diff.inHours} h ago';
-  if (diff.inDays < 7) return '${diff.inDays} d ago';
+  if (diff.inSeconds < 60) return s.justNow;
+  if (diff.inMinutes < 60) return s.minAgo(diff.inMinutes);
+  if (diff.inHours < 24) return s.hourAgo(diff.inHours);
+  if (diff.inDays < 7) return s.dayAgo(diff.inDays);
   return '${time.day} ${_months[time.month - 1]} ${time.year}';
 }
 

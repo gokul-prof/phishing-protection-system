@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
+import '../i18n/app_strings.dart';
 import '../storage/token_storage.dart';
 
 class ApiException implements Exception {
@@ -28,8 +29,6 @@ class ApiClient {
   void Function()? onUnauthorized;
 
   static const Duration _timeout = Duration(seconds: 15);
-  static const String _unreachable =
-      'Cannot reach the server. Check the USB connection and that the backend is running.';
 
   Uri _uri(String path) => Uri.parse('${AppConfig.apiBaseUrl}$path');
 
@@ -86,15 +85,16 @@ class ApiClient {
     Future<http.Response> Function() request, {
     required bool auth,
   }) async {
+    final strings = AppStrings.current;
     http.Response response;
     try {
       response = await request().timeout(_timeout);
     } on TimeoutException {
-      throw ApiException('The server took too long to respond. Please try again.');
+      throw ApiException(strings.errTimeout);
     } on SocketException {
-      throw ApiException(_unreachable);
+      throw ApiException(strings.errUnreachable);
     } on http.ClientException {
-      throw ApiException(_unreachable);
+      throw ApiException(strings.errUnreachable);
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -103,14 +103,14 @@ class ApiClient {
     }
 
     final error = ApiException(
-      _errorMessage(response),
+      _errorMessage(response, strings),
       statusCode: response.statusCode,
     );
     if (auth && error.isUnauthorized) onUnauthorized?.call();
     throw error;
   }
 
-  String _errorMessage(http.Response response) {
+  String _errorMessage(http.Response response, AppStrings strings) {
     try {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
       final detail = data is Map ? data['detail'] : null;
@@ -124,6 +124,6 @@ class ApiClient {
     } catch (_) {
       // body JSON illa na generic message
     }
-    return 'Something went wrong (${response.statusCode}).';
+    return strings.errGeneric(response.statusCode);
   }
 }

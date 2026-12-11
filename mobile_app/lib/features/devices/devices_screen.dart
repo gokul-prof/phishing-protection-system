@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/app_strings.dart';
+import '../../core/i18n/i18n_extension.dart';
 import '../../core/network/api_client.dart';
 import '../../shared/time_format.dart';
 import '../../shared/widgets/empty_state.dart';
@@ -55,28 +57,29 @@ class _DevicesScreenState extends State<DevicesScreen> {
   Future<void> _delete(DeviceInfo device) async {
     final repo = _repo();
     final messenger = ScaffoldMessenger.of(context);
+    final s = AppStrings.current;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove this device?'),
-        content: Text('"${device.name}" will be removed from your account.'),
+        title: Text(s.removeDeviceTitle),
+        content: Text(s.removeDeviceBody(device.name)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.cancel)),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(s.remove)),
         ],
       ),
     );
     if (ok != true) return;
     try {
       await repo.delete(device.deviceId);
-      messenger.showSnackBar(const SnackBar(content: Text('Device removed')));
+      messenger.showSnackBar(SnackBar(content: Text(s.deviceRemoved)));
       await _load();
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
-  Widget _body() {
+  Widget _body(AppStrings s) {
     if (_loading && _devices.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -84,10 +87,10 @@ class _DevicesScreenState extends State<DevicesScreen> {
       return ErrorState(message: _error!, onRetry: _load);
     }
     if (_devices.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.phone_android,
-        title: 'No devices',
-        message: 'Devices you use with this account will appear here.',
+        title: s.noDevicesTitle,
+        message: s.noDevicesMsg,
       );
     }
     return RefreshIndicator(
@@ -99,17 +102,16 @@ class _DevicesScreenState extends State<DevicesScreen> {
         itemBuilder: (context, index) {
           final d = _devices[index];
           final isThis = d.deviceId == _thisDeviceId;
+          final added = s.addedOn(formatDateTime(d.registeredAt));
           return Card(
             child: ListTile(
               leading: Icon(d.platform == 'ios' ? Icons.phone_iphone : Icons.phone_android),
               title: Text(d.name),
-              subtitle: Text(
-                '${isThis ? 'This phone · ' : ''}Added ${formatDateTime(d.registeredAt)}',
-              ),
+              subtitle: Text(isThis ? '${s.thisPhone} · $added' : added),
               trailing: isThis
                   ? null
                   : IconButton(
-                      tooltip: 'Remove',
+                      tooltip: s.remove,
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => _delete(d),
                     ),
@@ -122,9 +124,10 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     return Scaffold(
-      appBar: AppBar(title: const Text('My devices')),
-      body: _body(),
+      appBar: AppBar(title: Text(s.myDevices)),
+      body: _body(s),
     );
   }
 }

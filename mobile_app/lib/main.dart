@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'core/i18n/language_controller.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/token_storage.dart';
 import 'core/theme/app_theme.dart';
@@ -15,6 +16,9 @@ Future<void> main() async {
   final themeController = ThemeController();
   await themeController.load();
 
+  final languageController = LanguageController();
+  await languageController.load();
+
   final tokens = TokenStorage();
   final api = ApiClient(tokens);
   final authController = AuthController(AuthRepository(api, tokens));
@@ -25,6 +29,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: themeController),
+        ChangeNotifierProvider.value(value: languageController),
         ChangeNotifierProvider.value(value: authController),
         Provider.value(value: api),
       ],

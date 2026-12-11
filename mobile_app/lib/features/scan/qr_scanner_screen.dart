@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../core/i18n/i18n_extension.dart';
+
 /// QR scan panni, decode aana text-a Navigator.pop(text) vazhiyaa thirumba kodukkum.
 /// Link-a open pannaadhu.
 class QrScannerScreen extends StatefulWidget {
@@ -37,12 +39,13 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Scan QR code'),
+        title: Text(s.scanQr),
         actions: [
           IconButton(
-            tooltip: 'Flashlight',
+            tooltip: s.flashlight,
             icon: const Icon(Icons.flashlight_on),
             onPressed: () => _controller.toggleTorch(),
           ),
@@ -73,10 +76,10 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 color: Colors.black54,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
-                'Point the camera at a QR code. The link will not be opened, it will only be checked.',
+              child: Text(
+                s.qrHint,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white),
+                style: const TextStyle(color: Colors.white),
               ),
             ),
           ),

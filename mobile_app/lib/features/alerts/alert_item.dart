@@ -19,6 +19,9 @@ class AlertItem {
   final bool isRead;
   final DateTime createdAt;
 
+  /// Server message "HOST looks ..." format-la varum. Host-a edukkum (translate panna).
+  String? get host => RegExp(r'^(\S+) looks ').firstMatch(message)?.group(1);
+
   AlertItem copyWith({bool? isRead}) => AlertItem(
         id: id,
         scanId: scanId,

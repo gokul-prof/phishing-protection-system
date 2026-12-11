@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/i18n_extension.dart';
 import '../../core/network/api_client.dart';
 import 'auth_controller.dart';
 import 'login_screen.dart' show emailPattern;
@@ -57,8 +58,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = context.s;
     return Scaffold(
-      appBar: AppBar(title: const Text('Create account')),
+      appBar: AppBar(title: Text(s.createAccount)),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -76,11 +78,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.name],
-                      decoration: const InputDecoration(labelText: 'Full name', border: OutlineInputBorder()),
+                      decoration: InputDecoration(labelText: s.fullName, border: const OutlineInputBorder()),
                       validator: (v) {
                         final value = (v ?? '').trim();
-                        if (value.isEmpty) return 'Enter your name';
-                        if (value.length > 100) return 'Name is too long';
+                        if (value.isEmpty) return s.enterName;
+                        if (value.length > 100) return s.nameTooLong;
                         return null;
                       },
                     ),
@@ -90,11 +92,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder()),
+                      decoration: InputDecoration(labelText: s.email, border: const OutlineInputBorder()),
                       validator: (v) {
                         final value = (v ?? '').trim();
-                        if (value.isEmpty) return 'Enter your email';
-                        if (!emailPattern.hasMatch(value)) return 'Enter a valid email';
+                        if (value.isEmpty) return s.enterEmail;
+                        if (!emailPattern.hasMatch(value)) return s.validEmail;
                         return null;
                       },
                     ),
@@ -105,8 +107,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.newPassword],
                       decoration: InputDecoration(
-                        labelText: 'Password',
-                        helperText: 'At least 8 characters, with letters and numbers',
+                        labelText: s.password,
+                        helperText: s.passwordHelper,
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
@@ -115,11 +117,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       validator: (v) {
                         final value = v ?? '';
-                        if (value.length < 8) return 'At least 8 characters';
-                        if (value.length > 72) return 'At most 72 characters';
+                        if (value.length < 8) return s.pwMin;
+                        if (value.length > 72) return s.pwMax;
                         final hasLetter = RegExp(r'[A-Za-z]').hasMatch(value);
                         final hasDigit = RegExp(r'[0-9]').hasMatch(value);
-                        if (!hasLetter || !hasDigit) return 'Use both letters and numbers';
+                        if (!hasLetter || !hasDigit) return s.pwMix;
                         return null;
                       },
                     ),
@@ -129,8 +131,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       obscureText: _obscure,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _loading ? null : _submit(),
-                      decoration: const InputDecoration(labelText: 'Confirm password', border: OutlineInputBorder()),
-                      validator: (v) => v == _password.text ? null : 'Passwords do not match',
+                      decoration: InputDecoration(labelText: s.confirmPassword, border: const OutlineInputBorder()),
+                      validator: (v) => v == _password.text ? null : s.pwMismatch,
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
@@ -141,7 +143,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       onPressed: _loading ? null : _submit,
                       child: _loading
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Create account'),
+                          : Text(s.createAccount),
                     ),
                   ],
                 ),

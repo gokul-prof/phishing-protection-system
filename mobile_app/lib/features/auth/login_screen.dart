@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/i18n_extension.dart';
 import '../../core/network/api_client.dart';
 import 'auth_controller.dart';
 import 'register_screen.dart';
@@ -49,6 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = context.s;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -64,20 +66,20 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Icon(Icons.shield_outlined, size: 72, color: theme.colorScheme.primary),
                     const SizedBox(height: 16),
-                    Text('Welcome back', style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
+                    Text(s.welcomeBack, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
                     const SizedBox(height: 4),
-                    Text('Log in to your account', style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
+                    Text(s.loginSubtitle, style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
                     const SizedBox(height: 24),
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder()),
+                      decoration: InputDecoration(labelText: s.email, border: const OutlineInputBorder()),
                       validator: (v) {
                         final value = (v ?? '').trim();
-                        if (value.isEmpty) return 'Enter your email';
-                        if (!emailPattern.hasMatch(value)) return 'Enter a valid email';
+                        if (value.isEmpty) return s.enterEmail;
+                        if (!emailPattern.hasMatch(value)) return s.validEmail;
                         return null;
                       },
                     ),
@@ -89,14 +91,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _loading ? null : _submit(),
                       decoration: InputDecoration(
-                        labelText: 'Password',
+                        labelText: s.password,
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
-                      validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
+                      validator: (v) => (v == null || v.isEmpty) ? s.enterPassword : null,
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
@@ -107,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _loading ? null : _submit,
                       child: _loading
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Log in'),
+                          : Text(s.logIn),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
@@ -116,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           : () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const RegisterScreen()),
                               ),
-                      child: const Text("Don't have an account? Register"),
+                      child: Text(s.noAccountRegister),
                     ),
                   ],
                 ),

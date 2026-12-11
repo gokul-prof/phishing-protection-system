@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/app_strings.dart';
+import '../../core/i18n/i18n_extension.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/time_format.dart';
@@ -44,7 +46,16 @@ class _AlertsScreenState extends State<AlertsScreen> {
     }
   }
 
-  Widget _body(AlertsController c) {
+  String _title(AppStrings s, AlertItem a) =>
+      a.severity == 'high' ? s.alertPhishingTitle : s.alertSuspiciousTitle;
+
+  String _message(AppStrings s, AlertItem a) {
+    final host = a.host;
+    if (host == null) return a.message; // Theriyaadha format na server text
+    return a.severity == 'high' ? s.alertPhishingMsg(host) : s.alertSuspiciousMsg(host);
+  }
+
+  Widget _body(AlertsController c, AppStrings s) {
     if (c.loading && c.items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -54,10 +65,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
     if (c.items.isEmpty) {
       return EmptyState(
         icon: Icons.notifications_none,
-        title: c.unreadOnly ? 'No unread alerts' : 'No alerts',
-        message: c.unreadOnly
-            ? 'You have read all your alerts.'
-            : 'Warnings about dangerous websites will appear here.',
+        title: c.unreadOnly ? s.noUnreadTitle : s.noAlertsTitle,
+        message: c.unreadOnly ? s.noUnreadMsg : s.noAlertsMsg,
       );
     }
     return RefreshIndicator(
@@ -82,10 +91,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
               child: Icon(isHigh ? Icons.gpp_bad : Icons.warning_amber_rounded, color: color),
             ),
             title: Text(
-              alert.title,
+              _title(s, alert),
               style: TextStyle(fontWeight: alert.isRead ? FontWeight.normal : FontWeight.bold),
             ),
-            subtitle: Text('${alert.message}\n${timeAgo(alert.createdAt)}'),
+            subtitle: Text('${_message(s, alert)}\n${timeAgo(alert.createdAt)}'),
             isThreeLine: true,
             trailing: alert.isRead
                 ? null
@@ -99,18 +108,19 @@ class _AlertsScreenState extends State<AlertsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     final c = context.watch<AlertsController>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Alerts')),
+      appBar: AppBar(title: Text(s.alertsTitle)),
       body: Column(
         children: [
           SwitchListTile(
-            title: const Text('Unread only'),
+            title: Text(s.unreadOnly),
             value: c.unreadOnly,
             onChanged: c.setUnreadOnly,
           ),
           const Divider(height: 1),
-          Expanded(child: _body(c)),
+          Expanded(child: _body(c, s)),
         ],
       ),
     );
