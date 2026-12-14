@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -29,14 +30,16 @@ class ApiClient {
   void Function()? onUnauthorized;
 
   static const Duration _timeout = Duration(seconds: 15);
+  static const Duration _downloadTimeout = Duration(seconds: 30);
 
   Uri _uri(String path) => Uri.parse('${AppConfig.apiBaseUrl}$path');
 
   Future<Map<String, String>> _headers({
     required bool auth,
     String? contentType,
+    String accept = 'application/json',
   }) async {
-    final headers = <String, String>{'Accept': 'application/json'};
+    final headers = <String, String>{'Accept': accept};
     if (contentType != null) headers['Content-Type'] = contentType;
     if (auth) {
       final token = await _tokens.read();
@@ -48,6 +51,17 @@ class ApiClient {
   Future<dynamic> get(String path, {bool auth = true}) async {
     final headers = await _headers(auth: auth);
     return _send(() => http.get(_uri(path), headers: headers), auth: auth);
+  }
+
+  /// PDF maadhiri binary download-ku.
+  Future<Uint8List> getBytes(String path, {String accept = 'application/pdf'}) async {
+    final headers = await _headers(auth: true, accept: accept);
+    final response = await _sendRaw(
+      () => http.get(_uri(path), headers: headers),
+      auth: true,
+      timeout: _downloadTimeout,
+    );
+    return response.bodyBytes;
   }
 
   Future<dynamic> postJson(
@@ -71,9 +85,23 @@ class ApiClient {
     );
   }
 
-  Future<dynamic> patch(String path, {bool auth = true}) async {
-    final headers = await _headers(auth: auth);
-    return _send(() => http.patch(_uri(path), headers: headers), auth: auth);
+  Future<dynamic> patch(
+    String path, {
+    Map<String, dynamic>? body,
+    bool auth = true,
+  }) async {
+    final headers = await _headers(
+      auth: auth,
+      contentType: body != null ? 'application/json' : null,
+    );
+    return _send(
+      () => http.patch(
+        _uri(path),
+        headers: headers,
+        body: body != null ? jsonEncode(body) : null,
+      ),
+      auth: auth,
+    );
   }
 
   Future<dynamic> delete(String path, {bool auth = true}) async {
@@ -81,14 +109,26 @@ class ApiClient {
     return _send(() => http.delete(_uri(path), headers: headers), auth: auth);
   }
 
+  /// JSON response-kaaga.
   Future<dynamic> _send(
     Future<http.Response> Function() request, {
     required bool auth,
   }) async {
+    final response = await _sendRaw(request, auth: auth, timeout: _timeout);
+    if (response.bodyBytes.isEmpty) return null;
+    return jsonDecode(utf8.decode(response.bodyBytes));
+  }
+
+  /// 2xx na response tharum, illana ApiException throw pannum.
+  Future<http.Response> _sendRaw(
+    Future<http.Response> Function() request, {
+    required bool auth,
+    required Duration timeout,
+  }) async {
     final strings = AppStrings.current;
     http.Response response;
     try {
-      response = await request().timeout(_timeout);
+      response = await request().timeout(timeout);
     } on TimeoutException {
       throw ApiException(strings.errTimeout);
     } on SocketException {
@@ -98,8 +138,7 @@ class ApiClient {
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      if (response.bodyBytes.isEmpty) return null;
-      return jsonDecode(utf8.decode(response.bodyBytes));
+      return response;
     }
 
     final error = ApiException(

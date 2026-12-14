@@ -23,9 +23,22 @@ from app.services.prediction_service import (
     PredictionService,
     get_prediction_service,
 )
-from app.services.scan_service import record_scan
+from app.services.scan_service import find_previous_scan, record_scan
 
 router = APIRouter(prefix="/detect", tags=["Detection"])
+
+
+def _annotate_duplicate_and_record(db: Session, user: Optional[User], result: dict) -> dict:
+    if user is None:
+        result["scan_id"] = None
+        return result
+    previous = find_previous_scan(db, user, result["url"])
+    if previous is not None:
+        result["is_duplicate"] = True
+        result["previous_scan_id"] = previous.scan_id
+        result["previous_scanned_at"] = previous.created_at
+    result["scan_id"] = record_scan(db, user, result)
+    return result
 
 
 @router.post(
@@ -46,8 +59,7 @@ def detect(
         raise HTTPException(status_code=422, detail=str(e))
 
     result = apply_overrides(db, result)
-    result["scan_id"] = record_scan(db, user, result) if user else None
-    return result
+    return _annotate_duplicate_and_record(db, user, result)
 
 
 @router.post(
@@ -65,7 +77,7 @@ def detect_batch(
     for url in payload.urls:
         try:
             r = apply_overrides(db, service.predict(url))
-            r["scan_id"] = record_scan(db, user, r)
+            r = _annotate_duplicate_and_record(db, user, r)
             results.append(BatchItem(url=url, result=r))
         except InvalidURLError as e:
             results.append(BatchItem(url=url, error=str(e)))

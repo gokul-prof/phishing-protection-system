@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/i18n/app_strings.dart';
 import '../../core/i18n/i18n_extension.dart';
 import '../../core/network/api_client.dart';
 import '../../shared/time_format.dart';
+import '../reports/report_button.dart';
+import '../scan/detect_result.dart';
+import '../scan/false_positive_dialog.dart';
 import '../scan/verdict_style.dart';
 import 'history_controller.dart';
 import 'scan_item.dart';
@@ -27,13 +31,6 @@ class _ScanDetails extends StatelessWidget {
 
   final ScanItem item;
   final HistoryController controller;
-
-  String _reasonText(AppStrings s) {
-    if (item.reason == 'ML model') return s.reasonModel;
-    if (item.reason.startsWith('Reviewed by admin')) return s.reasonAdmin;
-    if (item.reason.contains('allowlist')) return s.reasonAllowlist;
-    return item.reason;
-  }
 
   Future<void> _delete(BuildContext context) async {
     final navigator = Navigator.of(context);
@@ -92,7 +89,7 @@ class _ScanDetails extends StatelessWidget {
             SelectableText(item.url, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 12),
             Text(s.howDecided, style: theme.textTheme.labelMedium),
-            Text(_reasonText(s), style: theme.textTheme.bodyMedium),
+            Text(verdictReasonText(item.reason, s), style: theme.textTheme.bodyMedium),
             if (showScore) ...[
               const SizedBox(height: 12),
               Text(s.riskScoreLabel, style: theme.textTheme.labelMedium),
@@ -101,7 +98,32 @@ class _ScanDetails extends StatelessWidget {
             const SizedBox(height: 12),
             Text(s.checkedAt, style: theme.textTheme.labelMedium),
             Text(formatDateTime(item.createdAt), style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            Text(verdictAdvice(item.verdict, s), style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 8),
+            Text(
+              s.disclaimer,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ReportButton(scanId: item.scanId),
+                if (item.verdict != Verdict.legitimate)
+                  TextButton.icon(
+                    onPressed: () => submitFalsePositiveReport(
+                      context,
+                      api: context.read<ApiClient>(),
+                      scanId: item.scanId,
+                    ),
+                    icon: const Icon(Icons.flag_outlined),
+                    label: Text(s.reportSafeButton),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(

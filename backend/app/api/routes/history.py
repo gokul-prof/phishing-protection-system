@@ -1,7 +1,7 @@
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -18,16 +18,25 @@ def list_history(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     verdict: Optional[Literal["legitimate", "suspicious", "phishing"]] = None,
+    q: Optional[str] = Query(None, max_length=100, description="Search host or URL"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    q = select(ScanHistory).where(ScanHistory.user_id == user.id)
+    query = select(ScanHistory).where(ScanHistory.user_id == user.id)
     if verdict:
-        q = q.where(ScanHistory.verdict == verdict)
+        query = query.where(ScanHistory.verdict == verdict)
+    if q and q.strip():
+        needle = q.strip()
+        query = query.where(
+            or_(
+                ScanHistory.host.icontains(needle, autoescape=True),
+                ScanHistory.url.icontains(needle, autoescape=True),
+            )
+        )
 
-    total = db.scalar(select(func.count()).select_from(q.subquery()))
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
     items = db.scalars(
-        q.order_by(ScanHistory.created_at.desc(), ScanHistory.id.desc())
+        query.order_by(ScanHistory.created_at.desc(), ScanHistory.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()

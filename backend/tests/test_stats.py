@@ -30,3 +30,18 @@ def test_new_user_stats_are_zero():
 
 def test_stats_requires_login():
     assert client.get("/api/stats/me").status_code == 401
+    assert client.get("/api/stats/me/daily").status_code == 401
+
+
+def test_my_daily_stats_counts_own_scans():
+    a = new_user_token()
+    b = new_user_token()
+    client.post("/api/detect", json={"url": "https://www.google.com"}, headers=hdr(a))
+    client.post("/api/detect", json={"url": PHISHING_URL}, headers=hdr(b))
+
+    r = client.get("/api/stats/me/daily?days=7", headers=hdr(a))
+    assert r.status_code == 200
+    days = r.json()
+    assert len(days) == 7
+    assert sum(d["legitimate"] for d in days) == 1
+    assert sum(d["phishing"] for d in days) == 0

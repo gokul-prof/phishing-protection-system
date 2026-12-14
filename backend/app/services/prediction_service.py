@@ -71,3 +71,7 @@ class PredictionService:
 def get_prediction_service() -> PredictionService:
     """Model oru thadava mattum load aagum, apram reuse aagum."""
     return PredictionService()
+
+
+def reload_prediction_service() -> None:
+    get_prediction_service.cache_clear()

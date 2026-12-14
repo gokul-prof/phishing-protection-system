@@ -9,6 +9,7 @@ import 'core/theme/theme_controller.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_repository.dart';
+import 'features/onboarding/onboarding_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +19,9 @@ Future<void> main() async {
 
   final languageController = LanguageController();
   await languageController.load();
+
+  final onboardingController = OnboardingController();
+  await onboardingController.load();
 
   final tokens = TokenStorage();
   final api = ApiClient(tokens);
@@ -30,6 +34,7 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider.value(value: themeController),
         ChangeNotifierProvider.value(value: languageController),
+        ChangeNotifierProvider.value(value: onboardingController),
         ChangeNotifierProvider.value(value: authController),
         Provider.value(value: api),
       ],

@@ -24,3 +24,16 @@ String verdictLabel(Verdict verdict) {
     Verdict.legitimate => s.safe,
   };
 }
+
+String verdictAdvice(Verdict verdict, AppStrings s) => switch (verdict) {
+      Verdict.phishing => s.advicePhishing,
+      Verdict.suspicious => s.adviceSuspicious,
+      Verdict.legitimate => s.adviceSafe,
+    };
+
+String verdictReasonText(String reason, AppStrings s) {
+  if (reason == 'ML model') return s.reasonModel;
+  if (reason.startsWith('Reviewed by admin')) return s.reasonAdmin;
+  if (reason.contains('allowlist')) return s.reasonAllowlist;
+  return reason;
+}

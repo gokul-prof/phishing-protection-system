@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -6,14 +8,21 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/i18n/i18n_extension.dart';
 import '../../core/network/api_client.dart';
 import '../alerts/alerts_controller.dart';
+import '../history/history_controller.dart';
+import '../home/home_controller.dart';
 import 'detect_result.dart';
+import 'false_positive_dialog.dart';
+import 'message_scan_sheet.dart';
 import 'qr_payload.dart';
 import 'qr_scanner_screen.dart';
 import 'scan_repository.dart';
 import 'verdict_card.dart';
+import 'voice_alert_bridge.dart';
 
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key});
+  const ScanScreen({super.key, this.initialUrl});
+
+  final String? initialUrl;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -25,6 +34,15 @@ class _ScanScreenState extends State<ScanScreen> {
   bool _loading = false;
   String? _error;
   DetectResult? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialUrl?.trim();
+    if (initial != null && initial.isNotEmpty) {
+      _url.text = initial;
+    }
+  }
 
   @override
   void dispose() {
@@ -77,7 +95,9 @@ class _ScanScreenState extends State<ScanScreen> {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     final repo = _repo();
-    final alerts = context.read<AlertsController>();
+    final alerts = Provider.of<AlertsController?>(context, listen: false);
+    final history = Provider.of<HistoryController?>(context, listen: false);
+    final home = Provider.of<HomeController?>(context, listen: false);
     setState(() {
       _loading = true;
       _error = null;
@@ -85,36 +105,44 @@ class _ScanScreenState extends State<ScanScreen> {
     });
     try {
       final result = await repo.detect(_url.text.trim());
-      if (mounted) setState(() => _result = result);
-      // Phishing/suspicious na pudhu alert create aagirukkum, badge update aagattum
-      alerts.refreshUnreadCount();
+      if (mounted) {
+        setState(() {
+          _result = result;
+          _loading = false;
+        });
+      }
+      if (result.verdict == Verdict.phishing) {
+        unawaited(
+          VoiceAlertBridge.speak(
+            'Warning! ${result.host} is flagged as a phishing website. Do not enter personal details.',
+          ),
+        );
+      }
+      // Phishing/suspicious na pudhu alert, history & home stats update aagattum
+      alerts?.refreshUnreadCount();
+      history?.refresh();
+      home?.refresh();
     } on ApiException catch (e) {
       final message = e.statusCode == 422 ? AppStrings.current.invalidLink : e.message;
-      if (mounted) setState(() => _error = message);
+      if (mounted) {
+        setState(() {
+          _error = message;
+          _loading = false;
+        });
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && _loading) setState(() => _loading = false);
     }
   }
 
   Future<void> _reportSafe() async {
     final scanId = _result?.scanId;
     if (scanId == null) return;
-    final repo = _repo();
-    final messenger = ScaffoldMessenger.of(context);
-    final s = AppStrings.current;
-
-    final comment = await showDialog<String>(
-      context: context,
-      builder: (_) => const _ReportDialog(),
+    await submitFalsePositiveReport(
+      context,
+      api: context.read<ApiClient>(),
+      scanId: scanId,
     );
-    if (comment == null) return; // Cancel pannaanga
-
-    try {
-      await repo.reportFalsePositive(scanId, comment);
-      messenger.showSnackBar(SnackBar(content: Text(s.reportSent)));
-    } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    }
   }
 
   @override
@@ -192,6 +220,14 @@ class _ScanScreenState extends State<ScanScreen> {
             icon: const Icon(Icons.qr_code_scanner),
             label: Text(s.scanQr),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _loading
+                ? null
+                : () => showMessageLinkCheckerSheet(context, repository: _repo()),
+            icon: const Icon(Icons.mark_email_read_outlined),
+            label: const Text('Check SMS / Email Message Links'),
+          ),
           if (_error != null) ...[
             const SizedBox(height: 16),
             Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
@@ -205,58 +241,6 @@ class _ScanScreenState extends State<ScanScreen> {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _ReportDialog extends StatefulWidget {
-  const _ReportDialog();
-
-  @override
-  State<_ReportDialog> createState() => _ReportDialogState();
-}
-
-class _ReportDialogState extends State<_ReportDialog> {
-  final _comment = TextEditingController();
-
-  @override
-  void dispose() {
-    _comment.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s;
-    return AlertDialog(
-      title: Text(s.reportTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s.reportBody),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _comment,
-            maxLength: 500,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: s.commentOptional,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(s.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_comment.text.trim()),
-          child: Text(s.sendReport),
-        ),
-      ],
     );
   }
 }

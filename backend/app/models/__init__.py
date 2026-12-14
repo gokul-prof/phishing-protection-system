@@ -2,10 +2,12 @@ from app.models.alert import Alert  # noqa: F401
 from app.models.audit_log import AuditLog  # noqa: F401
 from app.models.device import Device  # noqa: F401
 from app.models.false_positive_report import FalsePositiveReport  # noqa: F401
+from app.models.model_candidate import ModelCandidate  # noqa: F401
 from app.models.model_version import ModelVersion  # noqa: F401
 from app.models.protection_settings import ProtectionSettings  # noqa: F401
 from app.models.revoked_token import RevokedToken  # noqa: F401
 from app.models.scan_history import ScanHistory  # noqa: F401
 from app.models.scan_statistic import ScanStatistic  # noqa: F401
 from app.models.threat_entry import ThreatEntry  # noqa: F401
+from app.models.threat_feed_run import ThreatFeedRun  # noqa: F401
 from app.models.user import User  # noqa: F401

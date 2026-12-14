@@ -66,3 +66,106 @@ def test_device_limit():
         assert r.status_code == 201
     r = client.post("/api/devices/register", json={"name": "d10", "platform": "web"}, headers=hdr(token))
     assert r.status_code == 400
+
+
+def test_preferences_and_threat_blocklist_sync():
+    from app.core.database import SessionLocal
+    from app.models.threat_entry import ThreatEntry
+
+    token = new_user_token()
+    r = client.patch(
+        "/api/protection/preferences",
+        json={"block_phishing": False, "notify_suspicious": True},
+        headers=hdr(token),
+    )
+    assert r.status_code == 200
+    assert r.json()["block_phishing"] is False
+    assert r.json()["notify_suspicious"] is True
+
+    with SessionLocal() as db:
+        db.add(ThreatEntry(host="evil-phish.example", source="model_detection", status="active", detections=3))
+        db.add(ThreatEntry(host="trusted-bank.example", source="model_detection", status="false_positive", detections=1))
+        db.commit()
+
+    sync = client.get("/api/protection/threats", headers=hdr(token))
+    assert sync.status_code == 200
+    data = sync.json()
+    assert "evil-phish.example" in data["blocked_hosts"]
+    assert "trusted-bank.example" in data["allowlisted_hosts"]
+    assert data["count"] >= 1
+
+
+def test_sync_protection_events_updates_stats_and_deduplicates():
+    import time
+
+    token = new_user_token()
+    now_ms = int(time.time() * 1000)
+
+    r1 = client.post(
+        "/api/protection/events",
+        json={
+            "source": "android_vpn",
+            "events": [
+                {
+                    "domain": "phishing-test.invalid",
+                    "action": "blocked",
+                    "reason": "Matched phishing threat blocklist",
+                    "timestamp_ms": now_ms,
+                },
+                {
+                    "domain": "paypal-secure-login-verify.xyz",
+                    "action": "warned",
+                    "reason": "Possible brand impersonation",
+                    "timestamp_ms": now_ms,
+                },
+            ],
+        },
+        headers=hdr(token),
+    )
+    assert r1.status_code == 200
+    assert r1.json() == {"recorded": 2, "skipped": 0}
+
+    stats = client.get("/api/stats/me", headers=hdr(token)).json()
+    assert stats["total_scans"] == 2
+    assert stats["scans_by_verdict"]["phishing"] == 1
+    assert stats["scans_by_verdict"]["suspicious"] == 1
+    assert stats["scans_last_7_days"] == 2
+    assert stats["unread_alerts"] == 2
+
+    # Re-sending the same events within 60s should deduplicate cleanly
+    r2 = client.post(
+        "/api/protection/events",
+        json={
+            "source": "android_vpn",
+            "events": [
+                {
+                    "domain": "phishing-test.invalid",
+                    "action": "blocked",
+                    "reason": "Matched phishing threat blocklist",
+                    "timestamp_ms": now_ms + 1000,
+                },
+            ],
+        },
+        headers=hdr(token),
+    )
+    assert r2.status_code == 200
+    assert r2.json() == {"recorded": 0, "skipped": 1}
+
+    # Chrome extension source records blocked events cleanly for dashboard/mobile sync
+    r3 = client.post(
+        "/api/protection/events",
+        json={
+            "source": "chrome_extension",
+            "events": [
+                {
+                    "domain": "chrome-watched-phish.invalid",
+                    "action": "blocked",
+                    "reason": "Chrome automatic block",
+                    "timestamp_ms": now_ms + 2000,
+                },
+            ],
+        },
+        headers=hdr(token),
+    )
+    assert r3.status_code == 200
+    assert r3.json() == {"recorded": 1, "skipped": 0}

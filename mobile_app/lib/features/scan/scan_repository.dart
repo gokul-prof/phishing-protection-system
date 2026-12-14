@@ -11,6 +11,17 @@ class ScanRepository {
     return DetectResult.fromJson(data as Map<String, dynamic>);
   }
 
+  Future<MessageAnalyzeResult> analyzeMessage({
+    required String channel,
+    required String text,
+  }) async {
+    final data = await _api.postJson('/api/analyze/message', {
+      'channel': channel,
+      'text': text,
+    });
+    return MessageAnalyzeResult.fromJson(data as Map<String, dynamic>);
+  }
+
   Future<void> reportFalsePositive(String scanId, String? comment) async {
     await _api.postJson('/api/false-positives', {
       'scan_id': scanId,

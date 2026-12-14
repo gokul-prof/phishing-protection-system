@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PhishGuard AI</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <div><strong>PhishGuard AI</strong><div class="sub">Browser Protection</div></div>
+      <label class="toggle"><input type="checkbox" id="enabled-toggle" checked /><span id="status-label">Active</span></label>
+    </header>
+    <section class="card">
+      <div class="label">Current Tab</div>
+      <div id="tab-host" class="mono">—</div>
+      <div id="tab-verdict" class="verdict">Ready</div>
+      <button id="scan-tab-btn" type="button">Check Current URL</button>
+    </section>
+    <section class="card">
+      <div class="stats-row">
+        <span>Watched: <strong id="watched-count">0</strong></span>
+        <span>Blocked: <strong id="blocked-count">0</strong></span>
+        <span>Rules: <strong id="rules-count">0</strong></span>
+      </div>
+      <div id="auth-box">
+        <input type="text" id="api-base" value="http://127.0.0.1:8000/api" aria-label="Backend API URL" />
+        <input type="email" id="email-input" placeholder="Email" />
+        <input type="password" id="password-input" placeholder="Password" />
+        <button id="login-btn" type="button">Connect Account</button>
+      </div>
+      <div id="connected-box" style="display: none;">
+        <label class="toggle watch-toggle">
+          <input type="checkbox" id="auto-watch-toggle" checked />
+          <span>Auto-watch Chrome browsing &rarr; App</span>
+        </label>
+        <div class="sub" id="sync-status">Connected to backend</div>
+        <div class="btn-row">
+          <button id="sync-btn" type="button">Sync Threat Feed</button>
+          <button id="logout-btn" type="button" class="secondary">Disconnect</button>
+        </div>
+      </div>
+      <div id="msg-box" class="sub"></div>
+    </section>
+    <section class="card" id="recent-card" style="display: none;">
+      <div class="label">Recent Watched in Chrome</div>
+      <div id="recent-list" class="recent-list"></div>
+    </section>
+    <script src="popup.js"></script>
+  </body>
+</html>

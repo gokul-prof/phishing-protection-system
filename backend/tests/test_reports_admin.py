@@ -78,3 +78,151 @@ def test_admin_statistics_and_model_versions():
     versions = client.get("/api/admin/model-versions", headers=hdr(admin)).json()
     assert len(versions) >= 1
     assert versions[0]["model_name"]
+
+
+def test_admin_user_management_and_self_guard():
+    user_token = new_user_token()
+    profile = client.get("/api/auth/profile", headers=hdr(user_token)).json()
+    admin = make_admin_token()
+    admin_profile = client.get("/api/auth/profile", headers=hdr(admin)).json()
+
+    # Non-admin blocked from user updates
+    assert (
+        client.patch(
+            f"/api/admin/users/{profile['id']}",
+            json={"is_active": False},
+            headers=hdr(user_token),
+        ).status_code
+        == 403
+    )
+
+    # Admin cannot deactivate or demote self
+    assert (
+        client.patch(
+            f"/api/admin/users/{admin_profile['id']}",
+            json={"is_active": False},
+            headers=hdr(admin),
+        ).status_code
+        == 400
+    )
+    assert (
+        client.patch(
+            f"/api/admin/users/{admin_profile['id']}",
+            json={"role": "user"},
+            headers=hdr(admin),
+        ).status_code
+        == 400
+    )
+
+    # Disable then re-enable user
+    deactivated = client.patch(
+        f"/api/admin/users/{profile['id']}",
+        json={"is_active": False},
+        headers=hdr(admin),
+    )
+    assert deactivated.status_code == 200
+    assert deactivated.json()["is_active"] is False
+    assert client.get("/api/auth/profile", headers=hdr(user_token)).status_code == 401
+
+    reactivated = client.patch(
+        f"/api/admin/users/{profile['id']}",
+        json={"is_active": True},
+        headers=hdr(admin),
+    )
+    assert reactivated.status_code == 200
+    assert reactivated.json()["is_active"] is True
+
+
+def test_admin_threat_management_and_search():
+    admin = make_admin_token()
+    created = client.post(
+        "/api/admin/threats",
+        json={
+            "host": "https://fake-portal-verify-991.example/login",
+            "source": "admin",
+            "confidence": 0.96,
+            "status": "active",
+        },
+        headers=hdr(admin),
+    )
+    assert created.status_code == 201
+    host = created.json()["host"]
+    assert host == "fake-portal-verify-991.example"
+
+    # Duplicate host conflict
+    assert (
+        client.post(
+            "/api/admin/threats",
+            json={"host": host},
+            headers=hdr(admin),
+        ).status_code
+        == 409
+    )
+
+    # Update status to expired and query via status=all&q=
+    updated = client.patch(
+        f"/api/admin/threats/{host}",
+        json={"status": "expired"},
+        headers=hdr(admin),
+    )
+    assert updated.status_code == 200
+    assert updated.json()["status"] == "expired"
+
+    listed = client.get(
+        f"/api/admin/threats?status=all&q={host}",
+        headers=hdr(admin),
+    )
+    assert listed.status_code == 200
+    assert any(item["host"] == host and item["status"] == "expired" for item in listed.json()["items"])
+
+
+def test_admin_datasets_charts_and_register_model():
+    user_token = new_user_token()
+    admin = make_admin_token()
+
+    assert client.get("/api/admin/datasets", headers=hdr(user_token)).status_code == 403
+    ds = client.get("/api/admin/datasets", headers=hdr(admin))
+    assert ds.status_code == 200
+    body = ds.json()
+    assert body["available"] is True
+    assert body["feature_count"] == 26
+    assert len(body["test_benchmarks"]) >= 1
+    assert any(c["filename"] == "roc_curves.png" for c in body["charts"])
+
+    chart = client.get("/api/admin/datasets/charts/model/roc_curves.png", headers=hdr(admin))
+    assert chart.status_code == 200
+    assert chart.headers["content-type"] == "image/png"
+    assert client.get("/api/admin/datasets/charts/model/../../secret.png", headers=hdr(admin)).status_code == 404
+
+    reg = client.post(
+        "/api/admin/model-versions/register-current",
+        json={"activate": True, "notes": "Phase 9 verification"},
+        headers=hdr(admin),
+    )
+    assert reg.status_code == 201
+    assert reg.json()["is_serving"] is True
+    assert reg.json()["is_active"] is True
+
+
+def test_history_and_audit_search():
+    token = new_user_token()
+    client.post("/api/detect", json={"url": "https://www.wikipedia.org"}, headers=hdr(token))
+    client.post("/api/detect", json={"url": PHISHING_URL}, headers=hdr(token))
+
+    filtered = client.get("/api/history?q=wikipedia", headers=hdr(token))
+    assert filtered.status_code == 200
+    assert filtered.json()["total"] == 1
+    assert filtered.json()["items"][0]["host"] == "wikipedia.org"
+
+    admin = make_admin_token()
+    client.get("/api/admin/users", headers=hdr(admin))
+    logs = client.get("/api/admin/audit-logs?q=admin_list_users", headers=hdr(admin))
+    assert logs.status_code == 200
+    assert len(logs.json()["items"]) >= 1
+    assert all(
+        "admin_list_users" in (item["action"] + (item["detail"] or ""))
+        for item in logs.json()["items"]
+    )
+
+
+

@@ -1,0 +1,162 @@
+/* PhishGuard design tokens — specimen sheet.
+   Paper stock, intaglio ink, one security-thread accent.
+   Token names are unchanged from the previous theme so existing pages keep working. */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Stock & ink */
+  --paper: #e7e9e2;
+  --paper-raised: #f1f2eb;
+  --paper-inset: #dedfd6;
+  --ink: #14201c;
+
+  /* Semantic surfaces */
+  --bg-app: var(--paper);
+  --bg-surface: var(--paper-raised);
+  --bg-surface-elevated: #f7f8f1;
+  --bg-subtle: var(--paper-inset);
+  --border-color: rgba(20, 32, 28, 0.16);
+  --border-strong: rgba(20, 32, 28, 0.34);
+  --text-primary: var(--ink);
+  --text-secondary: #3f4f48;
+  --text-muted: #68766f;
+
+  /* Security inks */
+  --accent: #b3236b;
+  --accent-hover: #8d1a53;
+  --accent-soft: rgba(179, 35, 107, 0.12);
+  --thread: #b3236b;
+  --uv: #4b3ba8;
+  --cyan: #2b6a6e;
+  --safe: #1f6b4f;
+  --safe-soft: rgba(31, 107, 79, 0.12);
+  --warn: #8a5a00;
+  --warn-soft: rgba(138, 90, 0, 0.12);
+  --danger: #a32020;
+  --danger-soft: rgba(163, 32, 32, 0.1);
+
+  --shadow-card: none;
+  --rail: #14201c;
+  --rail-rule: rgba(231, 233, 226, 0.2);
+  --guilloche: rgba(20, 32, 28, 0.06);
+  --hatch: rgba(20, 32, 28, 0.04);
+  --stamp-ink: #a32020;
+  --focus: #b3236b;
+
+  --font-display: "Gambetta", Georgia, "Times New Roman", serif;
+  --font-ui: "Switzer", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #0e1512;
+  --paper-raised: #141d19;
+  --paper-inset: #1b2621;
+  --ink: #e9ebe3;
+
+  --bg-app: var(--paper);
+  --bg-surface: var(--paper-raised);
+  --bg-surface-elevated: #19241f;
+  --bg-subtle: var(--paper-inset);
+  --border-color: rgba(233, 235, 227, 0.14);
+  --border-strong: rgba(233, 235, 227, 0.3);
+  --text-primary: var(--ink);
+  --text-secondary: #a9b5ae;
+  --text-muted: #7e8c84;
+
+  --accent: #dd538c;
+  --accent-hover: #ec74a3;
+  --accent-soft: rgba(221, 83, 140, 0.16);
+  --thread: #dd538c;
+  --uv: #8577e0;
+  --cyan: #63aeb1;
+  --safe: #4fa985;
+  --safe-soft: rgba(79, 169, 133, 0.16);
+  --warn: #c9963c;
+  --warn-soft: rgba(201, 150, 60, 0.16);
+  --danger: #d16a63;
+  --danger-soft: rgba(209, 106, 99, 0.16);
+
+  --shadow-card: none;
+  --rail: #0a110e;
+  --rail-rule: rgba(233, 235, 227, 0.16);
+  --guilloche: rgba(233, 235, 227, 0.08);
+  --hatch: rgba(233, 235, 227, 0.035);
+  --stamp-ink: #d16a63;
+  --focus: #ec74a3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 500;
+}
+
+code,
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

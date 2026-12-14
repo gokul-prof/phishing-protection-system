@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phishing Protection</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="card">
+    <header class="header">
+      <h1>Phishing Protection</h1>
+      <span id="serviceBadge" class="badge">Checking...</span>
+    </header>
+    <section class="panel">
+      <div class="label">Current Safari site</div>
+      <div id="siteHost" class="host">-</div>
+      <div id="siteVerdict" class="verdict">Checking current page...</div>
+    </section>
+    <section class="stats">
+      <div class="stat">
+        <span id="blockedCount" class="stat-val">0</span>
+        <span class="stat-lbl">Blocked</span>
+      </div>
+      <div class="stat">
+        <span id="warnedCount" class="stat-val">0</span>
+        <span class="stat-lbl">Warned</span>
+      </div>
+      <div class="stat">
+        <span id="blocklistCount" class="stat-val">0</span>
+        <span class="stat-lbl">Rules</span>
+      </div>
+    </section>
+    <p class="note">
+      Checks hostnames in Safari only. Private passwords and page contents are never transmitted.
+    </p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

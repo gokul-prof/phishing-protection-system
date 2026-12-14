@@ -6,27 +6,13 @@ import '../../core/i18n/i18n_extension.dart';
 import '../../core/i18n/language_controller.dart';
 import '../../core/theme/theme_controller.dart';
 import '../auth/auth_controller.dart';
+import '../auth/logout_dialog.dart';
+import '../auth/profile_screen.dart';
 import '../devices/devices_screen.dart';
+import '../onboarding/onboarding_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
-  Future<void> _confirmLogout(BuildContext context) async {
-    final auth = context.read<AuthController>();
-    final s = AppStrings.current;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.logOutTitle),
-        content: Text(s.logOutBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.cancel)),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(s.logOut)),
-        ],
-      ),
-    );
-    if (ok == true) await auth.logout();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +33,10 @@ class SettingsScreen extends StatelessWidget {
               leading: const Icon(Icons.person_outline),
               title: Text(user?.fullName ?? ''),
               subtitle: Text(user?.email ?? ''),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProfileScreen()),
+              ),
             ),
           ),
           Card(
@@ -59,9 +49,28 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(s.appTour),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                final navigator = Navigator.of(context);
+                navigator.push(
+                  MaterialPageRoute(
+                    builder: (_) => OnboardingScreen(
+                      onFinished: () async {
+                        if (navigator.canPop()) navigator.pop();
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: () => _confirmLogout(context),
+            onPressed: () => confirmLogout(context),
             icon: const Icon(Icons.logout),
             label: Text(s.logOut),
           ),

@@ -6,6 +6,11 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/stat_tile.dart';
 import '../auth/auth_controller.dart';
+import '../protection/android_protection_controller.dart';
+import '../protection/ios_protection_controller.dart';
+import '../protection/ios_protection_screen.dart';
+import '../protection/protection_screen.dart';
+import '../protection/protection_widgets.dart';
 import 'home_controller.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -26,13 +31,15 @@ class HomeScreen extends StatelessWidget {
     final s = context.s;
     final user = context.watch<AuthController>().user;
     final c = context.watch<HomeController>();
+    final android = context.watch<AndroidProtectionController>();
+    final ios = context.watch<IosProtectionController>();
     final protection = c.protection;
     final stats = c.stats;
 
     return Scaffold(
       appBar: AppBar(title: Text(s.navHome)),
       body: RefreshIndicator(
-        onRefresh: c.refresh,
+        onRefresh: () => Future.wait([c.refresh(), android.refresh(), ios.refresh()]),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
@@ -66,7 +73,19 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
-            if (protection != null) ...[
+            if (android.status.supported) ...[
+              _AndroidProtectionCard(
+                controller: android,
+                deviceCount: protection?.deviceCount,
+              ),
+              const SizedBox(height: 16),
+            ] else if (ios.status.supported) ...[
+              _IosProtectionCard(
+                controller: ios,
+                deviceCount: protection?.deviceCount,
+              ),
+              const SizedBox(height: 16),
+            ] else if (protection != null) ...[
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -101,6 +120,21 @@ class HomeScreen extends StatelessWidget {
                         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                       const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          StatusPill(
+                            label: '${s.blockPhishingLabel}: ${protection.blockPhishing ? s.enabledWord : s.disabledWord}',
+                            active: protection.blockPhishing,
+                          ),
+                          StatusPill(
+                            label: '${s.notifySuspiciousLabel}: ${protection.notifySuspicious ? s.enabledWord : s.disabledWord}',
+                            active: protection.notifySuspicious,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
                       Text(s.devicesOnAccount(protection.deviceCount), style: theme.textTheme.bodySmall),
                     ],
                   ),
@@ -111,23 +145,212 @@ class HomeScreen extends StatelessWidget {
             if (stats != null) ...[
               Text(s.yourActivity, style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 2.2,
-                children: [
-                  StatTile(label: s.linksChecked, value: stats.totalScans, icon: Icons.link),
-                  StatTile(label: s.dangerous, value: stats.phishing, icon: Icons.gpp_bad, color: AppTheme.danger),
-                  StatTile(label: s.suspicious, value: stats.suspicious, icon: Icons.warning_amber_rounded, color: AppTheme.warning),
-                  StatTile(label: s.safe, value: stats.legitimate, icon: Icons.verified_user, color: AppTheme.safe),
-                  StatTile(label: s.last7Days, value: stats.last7Days, icon: Icons.date_range),
-                  StatTile(label: s.unreadAlerts, value: stats.unreadAlerts, icon: Icons.notifications_outlined),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = constraints.maxWidth >= 600 ? 3 : 2;
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      mainAxisExtent: 92,
+                    ),
+                    itemCount: 6,
+                    itemBuilder: (context, index) {
+                      final tiles = [
+                        StatTile(label: s.linksChecked, value: stats.totalScans, icon: Icons.link),
+                        StatTile(label: s.dangerous, value: stats.phishing, icon: Icons.gpp_bad, color: AppTheme.danger),
+                        StatTile(label: s.suspicious, value: stats.suspicious, icon: Icons.warning_amber_rounded, color: AppTheme.warning),
+                        StatTile(label: s.safe, value: stats.legitimate, icon: Icons.verified_user, color: AppTheme.safe),
+                        StatTile(label: s.last7Days, value: stats.last7Days, icon: Icons.date_range),
+                        StatTile(label: s.unreadAlerts, value: stats.unreadAlerts, icon: Icons.notifications_outlined),
+                      ];
+                      return tiles[index];
+                    },
+                  );
+                },
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AndroidProtectionCard extends StatelessWidget {
+  const _AndroidProtectionCard({required this.controller, this.deviceCount});
+
+  final AndroidProtectionController controller;
+  final int? deviceCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = context.s;
+    final st = controller.status;
+    final (color, icon, label) = androidVpnStateVisuals(st.state, s, theme);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 40, color: color),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.androidProtectionTitle, style: theme.textTheme.titleMedium),
+                      Text(
+                        label,
+                        style: theme.textTheme.labelLarge?.copyWith(color: color, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: st.isActive || st.isConnecting,
+                  onChanged: controller.busy
+                      ? null
+                      : (v) async {
+                          if (v) {
+                            await confirmAndStartAndroidProtection(context, controller);
+                          } else {
+                            await controller.stopProtection();
+                          }
+                        },
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${s.dnsQueriesChecked}: ${st.inspectedCount} · ${s.domainsBlocked}: ${st.blockedCount} · ${s.suspiciousWarned}: ${st.warnedCount}',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                StatusPill(
+                  label: '${s.blockPhishingLabel}: ${st.blockPhishing ? s.enabledWord : s.disabledWord}',
+                  active: st.blockPhishing,
+                ),
+                StatusPill(
+                  label: '${s.notifySuspiciousLabel}: ${st.notifySuspicious ? s.enabledWord : s.disabledWord}',
+                  active: st.notifySuspicious,
+                ),
+              ],
+            ),
+            if (deviceCount != null) ...[
+              const SizedBox(height: 8),
+              Text(s.devicesOnAccount(deviceCount!), style: theme.textTheme.bodySmall),
+            ],
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => pushWithMainControllers(
+                  context,
+                  const ProtectionScreen(),
+                  extra: [ChangeNotifierProvider.value(value: controller)],
+                ),
+                icon: const Icon(Icons.tune),
+                label: Text(s.openProtectionDetails),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IosProtectionCard extends StatelessWidget {
+  const _IosProtectionCard({required this.controller, this.deviceCount});
+
+  final IosProtectionController controller;
+  final int? deviceCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = context.s;
+    final st = controller.status;
+    final color = st.enabled ? AppTheme.safe : theme.colorScheme.outline;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(st.enabled ? Icons.shield : Icons.shield_outlined, size: 40, color: color),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.iosProtectionTitle, style: theme.textTheme.titleMedium),
+                      Text(
+                        st.enabled ? s.iosStatusActive : s.iosStatusPaused,
+                        style: theme.textTheme.labelLarge?.copyWith(color: color, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: st.enabled,
+                  onChanged: controller.busy ? null : controller.setEnabled,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${s.safariChecked}: ${st.inspectedCount} · ${s.domainsBlocked}: ${st.blockedCount} · ${s.suspiciousWarned}: ${st.warnedCount}',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                StatusPill(
+                  label: st.contentBlockerEnabled ? s.contentBlockerEnabled : s.contentBlockerDisabled,
+                  active: st.contentBlockerEnabled,
+                ),
+                StatusPill(
+                  label: '${s.blockPhishingLabel}: ${st.blockPhishing ? s.enabledWord : s.disabledWord}',
+                  active: st.blockPhishing,
+                ),
+              ],
+            ),
+            if (deviceCount != null) ...[
+              const SizedBox(height: 8),
+              Text(s.devicesOnAccount(deviceCount!), style: theme.textTheme.bodySmall),
+            ],
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => pushWithMainControllers(
+                  context,
+                  const IosProtectionScreen(),
+                  extra: [ChangeNotifierProvider.value(value: controller)],
+                ),
+                icon: const Icon(Icons.tune),
+                label: Text(s.openProtectionDetails),
+              ),
+            ),
           ],
         ),
       ),

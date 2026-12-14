@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
@@ -30,6 +31,9 @@ class DetectResponse(BaseModel):
     model_name: str
     disclaimer: str
     scan_id: Optional[str] = None  # login pannina user-ku mattum varum
+    is_duplicate: bool = False
+    previous_scan_id: Optional[str] = None
+    previous_scanned_at: Optional[datetime] = None
 
 
 class BatchRequest(BaseModel):

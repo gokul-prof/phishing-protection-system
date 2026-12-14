@@ -11,8 +11,11 @@ from app import models  # noqa: F401  (tables register aaga)
 from app.api.routes import (
     admin,
     admin_false_positives,
+    admin_model_updates,
     admin_models,
+    admin_threat_intel,
     alerts,
+    analyze,
     auth,
     detect,
     devices,
@@ -108,3 +111,6 @@ app.include_router(stats.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 app.include_router(admin_false_positives.router, prefix="/api")
 app.include_router(admin_models.router, prefix="/api")
+app.include_router(admin_model_updates.router, prefix="/api")
+app.include_router(admin_threat_intel.router, prefix="/api")
+app.include_router(analyze.router, prefix="/api")

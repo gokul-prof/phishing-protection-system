@@ -1,0 +1,20 @@
+[
+  {
+    "action": {
+      "type": "block"
+    },
+    "trigger": {
+      "url-filter": "^https?://([^/]+\\.)?demo-phishing-site\\.invalid([:/]|$)",
+      "url-filter-is-case-sensitive": false
+    }
+  },
+  {
+    "action": {
+      "type": "block"
+    },
+    "trigger": {
+      "url-filter": "^https?://([^/]+\\.)?phishing-test\\.invalid([:/]|$)",
+      "url-filter-is-case-sensitive": false
+    }
+  }
+]

@@ -345,4 +345,249 @@ class AppStrings {
         'ஏதோ தவறு நடந்தது ($code).',
         'Edho thappaagiduchu ($code).',
       );
+
+  // ---------- PDF report ----------
+  String get pdfReport => _t('PDF report', 'PDF அறிக்கை', 'PDF report');
+  String get pdfPreparing => _t('Preparing...', 'தயாராகிறது...', 'Ready aaguthu...');
+  String get reportShareTitle =>
+      _t('Phishing scan report', 'ஃபிஷிங் ஸ்கேன் அறிக்கை', 'Phishing scan report');
+  String get reportFileError => _t(
+        'Could not save the report on this phone.',
+        'இந்த போனில் அறிக்கையை சேமிக்க முடியவில்லை.',
+        'Indha phone-la report-a save panna mudiyala.',
+      );
+  String get reportInvalidPdf => _t(
+        'Received an invalid PDF report from the server.',
+        'சேவையகத்திலிருந்து தவறான PDF அறிக்கை கிடைத்தது.',
+        'Server-la irundhu sariyillaadha PDF report vandhadhu.',
+      );
+
+  // ---------- Onboarding ----------
+  String get onboardingSkip => _t('Skip', 'தவிர்', 'Skip');
+  String get onboardingNext => _t('Next', 'அடுத்து', 'Next');
+  String get onboardingBack => _t('Back', 'பின்', 'Back');
+  String get onboardingGetStarted => _t('Get started', 'தொடங்கவும்', 'Start pannunga');
+  String get onboardingTitle1 => _t(
+        'Check links & QR codes first',
+        'இணைப்புகள் & QR குறியீடுகளை முன் சோதிக்கவும்',
+        'Links & QR codes-a munnaadiye check pannunga',
+      );
+  String get onboardingBody1 => _t(
+        'Paste links from SMS, email, or chat, or scan a QR code before opening it.',
+        'SMS, மின்னஞ்சல் அல்லது சாட்டில் வரும் இணைப்புகளை திறப்பதற்கு முன் சோதிக்கவும்.',
+        'SMS, email, chat links illa QR code-a open panrathukku munnaadi check pannunga.',
+      );
+  String get onboardingTitle2 => _t(
+        'AI verdicts, alerts & PDF reports',
+        'AI முடிவுகள், எச்சரிக்கைகள் & PDF அறிக்கை',
+        'AI verdicts, alerts & PDF reports',
+      );
+  String get onboardingBody2 => _t(
+        'See clear phishing warnings, manage security alerts, and share downloadable PDF scan reports.',
+        'தெளிவான ஃபிஷிங் எச்சரிக்கைகள், வரலாறு மற்றும் PDF அறிக்கைகளைப் பெறுங்கள்.',
+        'Clear phishing warnings, alerts, history matrum PDF reports-a share pannunga.',
+      );
+  String get onboardingTitle3 => _t(
+        'Privacy-first protection',
+        'தனியுரிமை முதன்மை பாதுகாப்பு',
+        'Privacy-first protection',
+      );
+  String get onboardingBody3 => _t(
+        'Checks inspect link text only without opening unsafe sites or intercepting HTTPS traffic. Device-level protection is added in platform modules.',
+        'பாதுகாப்பற்ற தளங்களை திறக்காமலும் HTTPS போக்குவரத்தை இடைமறிக்காமலும் இணைப்பு உரை மட்டுமே சோதிக்கப்படுகிறது.',
+        'Unsafe sites-a open pannaama, HTTPS intercept pannaama link text mattum check aagum. Phone protection adutha update-la varum.',
+      );
+
+  // ---------- Profile & Protection Status ----------
+  String get profileTitle => _t('User profile', 'பயனர் சுயவிவரம்', 'User profile');
+  String get roleLabel => _t('Account role', 'கணக்கு பங்கு', 'Account role');
+  String get roleAdmin => _t('Administrator', 'நிர்வாகி', 'Admin');
+  String get roleUser => _t('Standard user', 'பயனர்', 'User');
+  String get userIdLabel => _t('User ID', 'பயனர் எண்', 'User ID');
+  String get appTour => _t('App overview', 'செயலி வழிகாட்டி', 'App overview');
+  String get blockPhishingLabel =>
+      _t('Block known phishing', 'தெரிந்த ஃபிஷிங் தடுப்பு', 'Known phishing block');
+  String get notifySuspiciousLabel => _t(
+        'Alert on suspicious links',
+        'சந்தேக இணைப்பு எச்சரிக்கை',
+        'Suspicious link alert',
+      );
+  String get enabledWord => _t('On', 'இயக்கம்', 'On');
+  String get disabledWord => _t('Off', 'நிறுத்தம்', 'Off');
+
+  // ---------- Phase 7: Android Automatic Protection ----------
+  String get androidProtectionTitle => _t(
+        'Automatic Protection',
+        'தானியங்கி பாதுகாப்பு',
+        'Automatic Protection',
+      );
+  String get openProtectionDetails => _t(
+        'Protection details & history',
+        'பாதுகாப்பு விவரங்கள் & வரலாறு',
+        'Protection details & history',
+      );
+  String get startProtection => _t(
+        'Turn on protection',
+        'பாதுகாப்பை இயக்கு',
+        'Protection on pannunga',
+      );
+  String get stopProtection => _t(
+        'Turn off protection',
+        'பாதுகாப்பை நிறுத்து',
+        'Protection off pannunga',
+      );
+  String get vpnStatusActive => _t('Active (DNS VPN)', 'செயலில் (DNS VPN)', 'Active (DNS VPN)');
+  String get vpnStatusConnecting => _t('Connecting...', 'இணைக்கிறது...', 'Connect aaguthu...');
+  String get vpnStatusStopped => _t('Off', 'நிறுத்தம்', 'Off');
+  String get vpnStatusError => _t('Error', 'பிழை', 'Error');
+  String get vpnUnsupported => _t(
+        'Android VPN protection is only available on Android devices.',
+        'Android VPN பாதுகாப்பு Android சாதனங்களில் மட்டுமே கிடைக்கும்.',
+        'Android VPN protection Android phones-la mattum thaan irukkum.',
+      );
+  String get vpnConsentTitle => _t(
+        'Allow local DNS protection?',
+        'உள்ளூர் DNS பாதுகாப்பை அனுமதிக்கவா?',
+        'Local DNS protection allow pannalaama?',
+      );
+  String get vpnConsentBody => _t(
+        'Android will ask you to allow a local VPN connection. This app only checks DNS domain lookups locally to block known phishing domains. It never intercepts HTTPS traffic or reads private app contents.',
+        'உள்ளூர் VPN இணைப்பை அனுமதிக்க Android கேட்கும். இந்த செயலி தெரிந்த ஃபிஷிங் டொமைன்களை தடுக்க DNS டொமைன் பெயர்களை மட்டுமே சோதிக்கும். HTTPS போக்குவரத்து அல்லது தனிப்பட்ட தரவை ஒருபோதும் இடைமறிக்காது.',
+        'Local VPN allow panna Android prompt varum. Idhu phishing domains-a block panna DNS domain names mattum local-aa check pannum. HTTPS data illa private app content-a intercept pannaadhu.',
+      );
+  String get vpnConsentAllow => _t('Continue', 'தொடரவும்', 'Continue');
+  String get vpnConsentDeclined => _t(
+        'VPN permission was declined. Automatic protection was not started.',
+        'VPN அனுமதி மறுக்கப்பட்டது. தானியங்கி பாதுகாப்பு தொடங்கப்படவில்லை.',
+        'VPN permission decline aachu. Automatic protection start aagala.',
+      );
+  String get notifPermMissing => _t(
+        'Notification permission is off. Enable notifications in Android Settings to see real-time phishing alerts.',
+        'அறிவிப்பு அனுமதி நிறுத்தப்பட்டுள்ளது. உடனடி எச்சரிக்கைகளைப் பெற அமைப்புகளில் அறிவிப்புகளை இயக்கவும்.',
+        'Notification permission off-la irukku. Live alerts paakka Settings-la notifications on pannunga.',
+      );
+  String get privateDnsWarningTitle => _t(
+        'Private DNS (DNS-over-TLS) is active',
+        'Private DNS (DNS-over-TLS) இயக்கத்தில் உள்ளது',
+        'Private DNS (DNS-over-TLS) active-aa irukku',
+      );
+  String privateDnsWarningBody(String? server) => _t(
+        'Android Private DNS${server != null && server.isNotEmpty ? " ($server)" : ""} sends encrypted DNS over port 853 and bypasses local VPN DNS filtering. Set Private DNS to Off in Android Network Settings for DNS protection, or use the Link/QR Scanner for full URLs.',
+        'Android Private DNS${server != null && server.isNotEmpty ? " ($server)" : ""} உள்ளூர் VPN DNS வடிகட்டலைத் தவிர்க்கிறது. DNS பாதுகாப்பிற்கு நெட்வொர்க் அமைப்புகளில் Private DNS ஐ நிறுத்தவும்.',
+        'Android Private DNS${server != null && server.isNotEmpty ? " ($server)" : ""} VPN DNS filter-a bypass pannum. DNS protection venumna Android Settings-la Private DNS off pannunga, illana full URL-ku Link/QR Scanner use pannunga.',
+      );
+  String get dnsQueriesChecked => _t('DNS checked', 'சோதித்த DNS', 'DNS checked');
+  String get domainsBlocked => _t('Blocked', 'தடுக்கப்பட்டது', 'Blocked');
+  String get suspiciousWarned => _t('Warned', 'எச்சரிக்கப்பட்டது', 'Warned');
+  String get threatFeedTitle => _t('Threat blocklist', 'அச்சுறுத்தல் பட்டியல்', 'Threat blocklist');
+  String cachedDomainsCount(int count) => _t(
+        '$count phishing domains cached locally',
+        '$count ஃபிஷிங் டொமைன்கள் சேமிப்பில் உள்ளன',
+        '$count phishing domains phone-la save aagi irukku',
+      );
+  String lastSyncedLabel(String time) => _t(
+        'Last updated: $time',
+        'கடைசி புதுப்பிப்பு: $time',
+        'Last update: $time',
+      );
+  String get neverSynced => _t('Not synced yet', 'இன்னும் ஒத்திசைக்கவில்லை', 'Innum sync aagala');
+  String get syncNow => _t('Update threat list', 'பட்டியலைப் புதுப்பி', 'Threat list update pannu');
+  String get syncingNow => _t('Updating...', 'புதுப்பிக்கிறது...', 'Update aaguthu...');
+  String get syncSuccess => _t(
+        'Threat blocklist updated.',
+        'அச்சுறுத்தல் பட்டியல் புதுப்பிக்கப்பட்டது.',
+        'Threat blocklist update aachu.',
+      );
+  String get protectionScopeTitle => _t(
+        'DNS protection vs. full URL checks',
+        'DNS பாதுகாப்பு vs. முழு URL சோதனை',
+        'DNS protection vs. full URL check',
+      );
+  String get protectionScopeBody => _t(
+        'Android VPN mode inspects domain names only (without HTTPS MITM). Full URL paths and webpage login forms require pasting a link/QR code here or using the desktop browser extension.',
+        'Android VPN முறை டொமைன் பெயர்களை மட்டுமே சோதிக்கும் (HTTPS இடைமறிப்பு இல்லை). முழு URL பாதைகளுக்கு இணைப்பு/QR ஸ்கேனர் அல்லது உலாவி நீட்டிப்பைப் பயன்படுத்தவும்.',
+        'Android VPN domain names mattum check pannum (HTTPS intercept pannaadhu). Full URL paths & page checks-ku inga Link/QR scanner illa Browser Extension use pannunga.',
+      );
+  String get protectionHistoryTitle => _t(
+        'On-device protection history',
+        'சாதன பாதுகாப்பு வரலாறு',
+        'Phone protection history',
+      );
+  String get clearHistory => _t('Clear', 'அழி', 'Clear');
+  String get noProtectionEvents => _t(
+        'No blocked or suspicious domains recorded on this device yet.',
+        'இந்த சாதனத்தில் தடுக்கப்பட்ட அல்லது சந்தேக டொமைன்கள் இன்னும் இல்லை.',
+        'Indha phone-la blocked illa suspicious domains innum record aagala.',
+      );
+  String get actionBlocked => _t('Blocked', 'தடுக்கப்பட்டது', 'Blocked');
+  String get actionWarned => _t('Warned', 'எச்சரிக்கை', 'Warned');
+  String get checkFullUrl => _t('Check URL', 'URL சோதி', 'URL check');
+  String get historyTabScans => _t('Link scans', 'இணைப்பு சோதனை', 'Link scans');
+  String get historyTabAutoProtection => _t(
+        'Auto protection',
+        'தானியங்கி பாதுகாப்பு',
+        'Auto protection',
+      );
+  String get autoHistorySubtitle => _t(
+        'Domains blocked or flagged by background DNS protection on this phone.',
+        'இந்த போனில் பின்னணி DNS பாதுகாப்பால் தடுக்கப்பட்ட அல்லது எச்சரிக்கப்பட்ட டொமைன்கள்.',
+        'Indha phone-la background DNS protection block/warn panna domains.',
+      );
+
+  // ---------- Phase 8: iOS Safari Automatic Protection ----------
+  String get iosProtectionTitle => _t(
+        'Safari Protection',
+        'Safari பாதுகாப்பு',
+        'Safari Protection',
+      );
+  String get iosUnsupported => _t(
+        'Safari Content Blocker & Web Extension controls are only available on iPhone and iPad.',
+        'Safari Content Blocker மற்றும் Web Extension அமைப்புகள் iPhone மற்றும் iPad இல் மட்டுமே கிடைக்கும்.',
+        'Safari Content Blocker & Web Extension controls iPhone matrum iPad-la mattum irukkum.',
+      );
+  String get iosStatusActive => _t('Active in Safari', 'Safari இல் செயலில்', 'Safari-la Active');
+  String get iosStatusPaused => _t('Paused', 'நிறுத்தப்பட்டது', 'Paused');
+  String get contentBlockerEnabled => _t(
+        'Content Blocker: Enabled',
+        'Content Blocker: இயக்கப்பட்டது',
+        'Content Blocker: Enabled',
+      );
+  String get contentBlockerDisabled => _t(
+        'Content Blocker: Disabled in iOS Settings',
+        'Content Blocker: iOS அமைப்புகளில் நிறுத்தப்பட்டுள்ளது',
+        'Content Blocker: iOS Settings-la off-la irukku',
+      );
+  String get safariChecked => _t('Safari checked', 'Safari சோதனைகள்', 'Safari checked');
+  String get iosEnableStepsTitle => _t(
+        'How to enable Safari extensions',
+        'Safari நீட்டிப்புகளை எவ்வாறு இயக்குவது',
+        'Safari extensions epdi on panradhu',
+      );
+  String get iosEnableStepsBody => _t(
+        '1. Open iPhone/iPad Settings -> Safari -> Extensions.\n'
+        '2. Turn on Phishing Blocker (Content Blocker).\n'
+        '3. Turn on Phishing Protection (Safari Web Extension) and allow All Websites.',
+        '1. iPhone/iPad Settings -> Safari -> Extensions திறக்கவும்.\n'
+        '2. Phishing Blocker (Content Blocker) இயக்கவும்.\n'
+        '3. Phishing Protection (Safari Web Extension) இயக்கி All Websites அனுமதிக்கவும்.',
+        '1. iPhone/iPad Settings -> Safari -> Extensions open pannunga.\n'
+        '2. Phishing Blocker (Content Blocker) on pannunga.\n'
+        '3. Phishing Protection (Safari Web Extension) on panni All Websites allow pannunga.',
+      );
+  String get openIosSettings => _t('Open Settings', 'அமைப்புகளைத் திற', 'Settings open pannu');
+  String get iosPlatformLimitsTitle => _t(
+        'Apple iOS platform limits',
+        'Apple iOS தள வரம்புகள்',
+        'Apple iOS platform limits',
+      );
+  String get iosPlatformLimitsBody => _t(
+        'Due to iOS security boundaries, automatic protection applies only inside Safari (via Content Blocker and Safari Web Extension). Other iOS apps and non-Safari browsers cannot be monitored automatically; paste links or scan QR codes in this app to check them.',
+        'iOS பாதுகாப்பு வரம்புகளால், தானியங்கி பாதுகாப்பு Safari உலாவியில் மட்டுமே செயல்படும். பிற செயலிகளைத் தானாகக் கண்காணிக்க முடியாது; அவற்றின் இணைப்புகளை இந்த செயலியில் ஒட்டி அல்லது QR மூலம் சோதிக்கவும்.',
+        'iOS security rules naala, automatic protection Safari browser-la mattum thaan work aagum. Vera apps/browsers-a monitor panna mudiyadhu; andha links-a indha app-la paste panni illa QR scan panni check pannunga.',
+      );
+  String get safariHistorySubtitle => _t(
+        'Domains blocked or flagged while browsing in Safari on this device.',
+        'இந்த சாதனத்தில் Safari இல் உலாவும்போது தடுக்கப்பட்ட அல்லது எச்சரிக்கப்பட்ட டொமைன்கள்.',
+        'Indha iPhone/iPad-la Safari-la browse pannumbodhu block/warn panna domains.',
+      );
 }

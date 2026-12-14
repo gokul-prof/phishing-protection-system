@@ -14,6 +14,8 @@ import '../history/history_screen.dart';
 import '../home/dashboard_repository.dart';
 import '../home/home_controller.dart';
 import '../home/home_screen.dart';
+import '../protection/android_protection_controller.dart';
+import '../protection/ios_protection_controller.dart';
 import '../scan/scan_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -37,6 +39,12 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    void onThreatEventsSynced(BuildContext ctx) {
+      ctx.read<HomeController>().refresh();
+      ctx.read<AlertsController>().refreshUnreadCount();
+      ctx.read<HistoryController>().refresh();
+    }
+
     // Controllers MainShell-oda lifetime: logout pannina dispose aagum
     return MultiProvider(
       providers: [
@@ -56,6 +64,20 @@ class _MainShellState extends State<MainShell> {
             )..refresh();
           },
         ),
+        ChangeNotifierProvider(
+          create: (ctx) => AndroidProtectionController(
+            DashboardRepository(ctx.read<ApiClient>()),
+            null,
+            () => onThreatEventsSynced(ctx),
+          )..init(),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => IosProtectionController(
+            DashboardRepository(ctx.read<ApiClient>()),
+            null,
+            () => onThreatEventsSynced(ctx),
+          )..init(),
+        ),
       ],
       child: Builder(
         builder: (context) {
@@ -68,8 +90,16 @@ class _MainShellState extends State<MainShell> {
               onDestinationSelected: (i) {
                 setState(() => _index = i);
                 final alerts = context.read<AlertsController>();
-                if (i == 0) context.read<HomeController>().refresh();
-                if (i == 2) context.read<HistoryController>().refresh();
+                if (i == 0) {
+                  context.read<HomeController>().refresh();
+                  context.read<AndroidProtectionController>().refresh();
+                  context.read<IosProtectionController>().refresh();
+                }
+                if (i == 2) {
+                  context.read<HistoryController>().refresh();
+                  context.read<AndroidProtectionController>().refresh();
+                  context.read<IosProtectionController>().refresh();
+                }
                 if (i == 3) {
                   alerts.refresh();
                 } else {

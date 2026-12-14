@@ -7,9 +7,12 @@ __pycache__/
 .idea/
 .vscode/
 node_modules/
+dist/
 build/
 .dart_tool/
 *.joblib
+backend/ml_artifacts/candidates/
+backend/ml_artifacts/backups/
 ml/data/raw/*
 !ml/data/raw/.gitkeep
 *.db

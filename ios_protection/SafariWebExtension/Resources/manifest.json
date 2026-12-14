@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Phishing Protection",
+  "version": "1.0.0",
+  "description": "Protects Safari browsing by checking domains locally against synced phishing threat lists and suspicious patterns.",
+  "permissions": [
+    "webNavigation",
+    "tabs",
+    "storage",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Phishing Protection",
+    "default_popup": "popup.html"
+  }
+}

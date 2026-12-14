@@ -59,6 +59,29 @@ Do not edit by hand. Re-run the script after a model change.
 | reviewed_at | DATETIME | yes |  |
 | created_at | DATETIME | no | index |
 
+## model_candidates
+
+| Column | Type | Null | Key / Index |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| candidate_id | VARCHAR(40) | no | unique, index |
+| model_name | VARCHAR(50) | no |  |
+| dataset_source | VARCHAR(255) | no |  |
+| dataset_sha256 | VARCHAR(64) | no |  |
+| train_rows | INTEGER | no |  |
+| test_rows | INTEGER | no |  |
+| threshold | FLOAT | no |  |
+| candidate_metrics_json | TEXT | no |  |
+| prod_metrics_json | TEXT | no |  |
+| passed_gate | BOOLEAN | no | index |
+| gate_reason | VARCHAR(255) | no |  |
+| status | VARCHAR(20) | no | index |
+| artifact_dir | VARCHAR(255) | no |  |
+| created_by | INTEGER | yes |  |
+| promoted_by | INTEGER | yes |  |
+| promoted_at | DATETIME | yes |  |
+| created_at | DATETIME | no | index |
+
 ## model_versions
 
 | Column | Type | Null | Key / Index |
@@ -130,6 +153,21 @@ Do not edit by hand. Re-run the script after a model change.
 | detections | INTEGER | no |  |
 | first_seen_at | DATETIME | no |  |
 | last_seen_at | DATETIME | no |  |
+
+## threat_feed_runs
+
+| Column | Type | Null | Key / Index |
+|---|---|---|---|
+| id | INTEGER | no | PK |
+| source | VARCHAR(30) | no | index |
+| status | VARCHAR(20) | no | index |
+| fetched_count | INTEGER | no |  |
+| added_count | INTEGER | no |  |
+| updated_count | INTEGER | no |  |
+| skipped_count | INTEGER | no |  |
+| error_message | TEXT | yes |  |
+| started_at | DATETIME | no | index |
+| finished_at | DATETIME | yes |  |
 
 ## users
 

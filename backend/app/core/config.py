@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     log_level: str = "INFO"
 
+    # Phase 10A/D: Isolated inspection worker & threat intelligence feeds
+    inspector_service_url: str = ""
+    inspector_token: str = ""
+    urlhaus_feed_url: str = "https://urlhaus.abuse.ch/downloads/text_online/"
+    urlhaus_auth_key: str = ""
+    phishtank_feed_url: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

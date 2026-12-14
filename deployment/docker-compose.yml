@@ -1,0 +1,101 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: phishing_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-phishing_protection}
+      MYSQL_USER: ${MYSQL_USER:-phishing_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - db_internal
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  inspection_worker:
+    build:
+      context: ../inspection_worker
+      dockerfile: Dockerfile
+    container_name: phishing_inspection_worker
+    restart: unless-stopped
+    environment:
+      INSPECTOR_TOKEN: ${INSPECTOR_TOKEN:-}
+      ENABLE_SANDBOX_SCREENSHOT: ${ENABLE_SANDBOX_SCREENSHOT:-false}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - worker_internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: phishing_backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      inspection_worker:
+        condition: service_healthy
+    environment:
+      APP_NAME: "Phishing Protection API"
+      APP_VERSION: "1.0.0"
+      DEBUG: "false"
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost}
+      SECRET_KEY: ${SECRET_KEY}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-phishing_app}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-phishing_protection}?charset=utf8mb4
+      INSPECTOR_SERVICE_URL: http://inspection_worker:8001
+      INSPECTOR_TOKEN: ${INSPECTOR_TOKEN:-}
+      URLHAUS_FEED_URL: ${URLHAUS_FEED_URL:-https://urlhaus.abuse.ch/downloads/text_online/}
+      URLHAUS_AUTH_KEY: ${URLHAUS_AUTH_KEY:-}
+      PHISHTANK_FEED_URL: ${PHISHTANK_FEED_URL:-}
+      RATE_LIMIT_ENABLED: "true"
+      LOG_LEVEL: "INFO"
+    networks:
+      - db_internal
+      - worker_internal
+      - frontend_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  web_dashboard:
+    build:
+      context: ..
+      dockerfile: web_dashboard/Dockerfile
+    container_name: phishing_web_dashboard
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    networks:
+      - frontend_net
+
+networks:
+  db_internal:
+    internal: true
+  worker_internal:
+  frontend_net:
+
+volumes:
+  mysql_data:

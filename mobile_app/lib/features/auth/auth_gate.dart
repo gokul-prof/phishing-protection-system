@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../onboarding/onboarding_controller.dart';
+import '../onboarding/onboarding_screen.dart';
 import '../shell/main_shell.dart';
 import '../splash/splash_screen.dart';
 import 'auth_controller.dart';
 import 'login_screen.dart';
 
-/// Auth status padi: Splash / Login / Main app.
+/// Auth status padi: Splash / Onboarding / Login / Main app.
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
 
@@ -29,11 +31,16 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     final status = context.watch<AuthController>().status;
+    final onboarding = context.watch<OnboardingController>();
     if (!_minSplashDone || status == AuthStatus.unknown) {
       return const SplashScreen();
     }
-    return status == AuthStatus.authenticated
-        ? const MainShell()
-        : const LoginScreen();
+    if (status == AuthStatus.authenticated) {
+      return const MainShell();
+    }
+    if (!onboarding.completed) {
+      return OnboardingScreen(onFinished: onboarding.complete);
+    }
+    return const LoginScreen();
   }
 }

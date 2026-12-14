@@ -6,10 +6,16 @@ import '../../core/i18n/i18n_extension.dart';
 import '../../shared/time_format.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_state.dart';
+import '../protection/android_protection_controller.dart';
+import '../protection/ios_protection_controller.dart';
+import '../protection/protection_models.dart';
+import '../protection/protection_widgets.dart';
 import '../scan/detect_result.dart';
 import '../scan/verdict_style.dart';
 import 'history_controller.dart';
 import 'scan_details_sheet.dart';
+
+enum _HistoryMode { scans, autoProtection }
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -20,6 +26,7 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   final _scroll = ScrollController();
+  _HistoryMode _mode = _HistoryMode.scans;
 
   @override
   void initState() {
@@ -104,21 +111,130 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
+  Widget _autoProtectionBody({
+    required String subtitle,
+    required List<ProtectionHistoryEvent> events,
+    required Future<void> Function() onRefresh,
+    required VoidCallback onClear,
+    required AppStrings s,
+  }) {
+    final theme = Theme.of(context);
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
+              if (events.isNotEmpty)
+                TextButton.icon(
+                  onPressed: onClear,
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                  label: Text(s.clearHistory),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (events.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48),
+              child: EmptyState(
+                icon: Icons.shield_outlined,
+                title: s.protectionHistoryTitle,
+                message: s.noProtectionEvents,
+              ),
+            )
+          else
+            for (final event in events) ProtectionEventTile(event: event),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final c = context.watch<HistoryController>();
+    final android = Provider.of<AndroidProtectionController?>(context);
+    final ios = Provider.of<IosProtectionController?>(context);
+    final hasAndroid = android?.status.supported ?? false;
+    final hasIos = !hasAndroid && (ios?.status.supported ?? false);
+    final showAutoTab = hasAndroid || hasIos;
+    final autoEvents = hasAndroid ? android!.history : (hasIos ? ios!.history : const <ProtectionHistoryEvent>[]);
+    final activeMode = showAutoTab ? _mode : _HistoryMode.scans;
+
     return Scaffold(
       appBar: AppBar(title: Text(s.historyTitle)),
       body: Column(
         children: [
-          _filters(c, s),
-          if (c.error != null && c.items.isNotEmpty)
+          if (showAutoTab)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text(c.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<_HistoryMode>(
+                  segments: [
+                    ButtonSegment(
+                      value: _HistoryMode.scans,
+                      icon: const Icon(Icons.link),
+                      label: Text(s.historyTabScans),
+                    ),
+                    ButtonSegment(
+                      value: _HistoryMode.autoProtection,
+                      icon: const Icon(Icons.shield_outlined),
+                      label: Text(
+                        autoEvents.isEmpty
+                            ? s.historyTabAutoProtection
+                            : '${s.historyTabAutoProtection} (${autoEvents.length})',
+                      ),
+                    ),
+                  ],
+                  selected: {activeMode},
+                  onSelectionChanged: (sel) {
+                    setState(() => _mode = sel.first);
+                    if (sel.first == _HistoryMode.autoProtection) {
+                      if (hasAndroid) android!.refresh();
+                      if (hasIos) ios!.refresh();
+                    }
+                  },
+                ),
+              ),
             ),
-          Expanded(child: _body(c, s)),
+          if (activeMode == _HistoryMode.scans) ...[
+            _filters(c, s),
+            if (c.error != null && c.items.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text(c.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ),
+            Expanded(child: _body(c, s)),
+          ] else if (hasAndroid)
+            Expanded(
+              child: _autoProtectionBody(
+                subtitle: s.autoHistorySubtitle,
+                events: android!.history,
+                onRefresh: android.refresh,
+                onClear: android.clearHistory,
+                s: s,
+              ),
+            )
+          else if (hasIos)
+            Expanded(
+              child: _autoProtectionBody(
+                subtitle: s.safariHistorySubtitle,
+                events: ios!.history,
+                onRefresh: ios.refresh,
+                onClear: ios.clearHistory,
+                s: s,
+              ),
+            ),
         ],
       ),
     );
