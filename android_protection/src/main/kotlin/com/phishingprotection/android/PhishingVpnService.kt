@@ -211,9 +211,18 @@ class PhishingVpnService : VpnService() {
                     dispatchUpstreamForward(udpPacket)
                 }
 
-                DomainVerdict.ALLOWED -> {
-                    dispatchUpstreamForward(udpPacket)
-                }
+               
+DomainVerdict.ALLOWED -> {
+    historyStore.recordEvent(
+        domain = result.domain,
+        action = ProtectionHistoryStore.ACTION_ALLOWED,
+        reason = "Domain is allowed"
+    )
+
+    dispatchUpstreamForward(udpPacket)
+    ProtectionState.notifyChanged()
+}
+
             }
         }
     }

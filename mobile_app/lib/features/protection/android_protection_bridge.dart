@@ -110,6 +110,17 @@ class AndroidProtectionBridge {
     }
   }
 
+  Future<String?> consumeSharedUrl() async {
+    if (!_isAndroid) return null;
+    try {
+      final raw = await _method.invokeMethod<String>('consumeSharedUrl');
+      final trimmed = raw?.trim();
+      return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   Stream<AndroidProtectionStatus> statusStream() {
     if (!_isAndroid) return const Stream.empty();
     return _events.receiveBroadcastStream().map((event) {

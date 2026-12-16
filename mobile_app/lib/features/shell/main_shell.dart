@@ -14,6 +14,7 @@ import '../history/history_screen.dart';
 import '../home/dashboard_repository.dart';
 import '../home/home_controller.dart';
 import '../home/home_screen.dart';
+import '../protection/android_protection_bridge.dart';
 import '../protection/android_protection_controller.dart';
 import '../protection/ios_protection_controller.dart';
 import '../scan/scan_screen.dart';
@@ -26,16 +27,61 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
+  final ValueNotifier<String?> _sharedUrl = ValueNotifier<String?>(null);
+  final AndroidProtectionBridge _androidBridge = AndroidProtectionBridge();
+  BuildContext? _providerContext;
 
-  static const _screens = <Widget>[
-    HomeScreen(),
-    ScanScreen(),
-    HistoryScreen(),
-    AlertsScreen(),
-    SettingsScreen(),
+  late final List<Widget> _screens = <Widget>[
+    const HomeScreen(),
+    ScanScreen(sharedUrlListenable: _sharedUrl),
+    const HistoryScreen(),
+    const AlertsScreen(),
+    const SettingsScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkSharedUrl();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _sharedUrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshAllFromResume();
+      _checkSharedUrl();
+    }
+  }
+
+  void _refreshAllFromResume() {
+    final ctx = _providerContext;
+    if (ctx == null || !mounted) return;
+    ctx.read<HomeController>().refresh();
+    ctx.read<HistoryController>().refresh();
+    ctx.read<AlertsController>().refreshUnreadCount();
+    ctx.read<AndroidProtectionController>().refresh();
+    ctx.read<IosProtectionController>().refresh();
+  }
+
+  Future<void> _checkSharedUrl() async {
+    final shared = await _androidBridge.consumeSharedUrl();
+    if (!mounted || shared == null || shared.isEmpty) return;
+    setState(() => _index = 1);
+    _sharedUrl.value = null;
+    _sharedUrl.value = shared;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +127,7 @@ class _MainShellState extends State<MainShell> {
       ],
       child: Builder(
         builder: (context) {
+          _providerContext = context;
           final s = context.s;
           final unread = context.watch<AlertsController>().unreadCount;
           return Scaffold(

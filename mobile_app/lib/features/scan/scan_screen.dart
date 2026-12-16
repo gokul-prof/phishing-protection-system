@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -20,9 +21,10 @@ import 'verdict_card.dart';
 import 'voice_alert_bridge.dart';
 
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key, this.initialUrl});
+  const ScanScreen({super.key, this.initialUrl, this.sharedUrlListenable});
 
   final String? initialUrl;
+  final ValueListenable<String?>? sharedUrlListenable;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -42,10 +44,26 @@ class _ScanScreenState extends State<ScanScreen> {
     if (initial != null && initial.isNotEmpty) {
       _url.text = initial;
     }
+    widget.sharedUrlListenable?.addListener(_onSharedUrl);
+    if (widget.sharedUrlListenable?.value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onSharedUrl());
+    }
+  }
+
+  void _onSharedUrl() {
+    final incoming = widget.sharedUrlListenable?.value?.trim();
+    if (!mounted || incoming == null || incoming.isEmpty) return;
+    setState(() {
+      _url.text = incoming;
+      _result = null;
+      _error = null;
+    });
+    _check();
   }
 
   @override
   void dispose() {
+    widget.sharedUrlListenable?.removeListener(_onSharedUrl);
     _url.dispose();
     super.dispose();
   }
