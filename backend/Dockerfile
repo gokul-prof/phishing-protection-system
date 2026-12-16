@@ -11,6 +11,7 @@ COPY requirements-ml.txt requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY certs ./certs
 COPY ml_artifacts ./ml_artifacts
 COPY migrations ./migrations
 COPY alembic.ini ./
