@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,12 @@ class AndroidProtectionController extends ChangeNotifier {
   final ProtectionEventSync _eventSync;
 
   AndroidProtectionStatus status = AndroidProtectionStatus.unsupported();
+
   List<ProtectionHistoryEvent> history = const [];
+
+  // Chrome URLs captured by Android Accessibility Service.
+  List<Map<String, dynamic>> chromeUrls = const [];
+
   bool loading = false;
   bool busy = false;
   bool syncing = false;
@@ -38,11 +44,16 @@ class AndroidProtectionController extends ChangeNotifier {
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
+
     await refresh();
+
     _sub = _bridge.statusStream().listen((next) async {
       status = next;
       history = await _bridge.getHistory();
+      chromeUrls = await _bridge.getChromeUrls();
+
       notifyListeners();
+
       await _eventSync.sync(history);
     });
   }
@@ -51,9 +62,12 @@ class AndroidProtectionController extends ChangeNotifier {
     loading = true;
     error = null;
     notifyListeners();
+
     try {
       status = await _bridge.getStatus();
       history = await _bridge.getHistory();
+      chromeUrls = await _bridge.getChromeUrls();
+
       await _eventSync.sync(history);
     } finally {
       loading = false;
@@ -61,18 +75,37 @@ class AndroidProtectionController extends ChangeNotifier {
     }
   }
 
+  /// Refresh Chrome captured URL history.
+  Future<void> refreshChromeUrls() async {
+    chromeUrls = await _bridge.getChromeUrls();
+    notifyListeners();
+  }
+
+  /// Clear Chrome captured URL history only.
+  Future<void> clearChromeUrls() async {
+    await _bridge.clearChromeUrls();
+    chromeUrls = const [];
+    notifyListeners();
+  }
+
   /// Fetches latest active threats + admin false-positive overrides from backend.
   Future<bool> syncThreatList({bool silent = false}) async {
     if (syncing) return false;
+
     syncing = true;
+
     if (!silent) error = null;
+
     notifyListeners();
+
     try {
       final data = await _dashboard.fetchThreatBlocklist();
+
       status = await _bridge.updateBlocklist(
         blockedHosts: data.blockedHosts,
         allowlistedHosts: data.allowlistedHosts,
       );
+
       return true;
     } on ApiException catch (e) {
       if (!silent) error = e.message;
@@ -83,28 +116,38 @@ class AndroidProtectionController extends ChangeNotifier {
     }
   }
 
-  /// Requests Android notification + VPN consent if needed, then starts DNS VPN service.
+  /// Requests Android notification + VPN consent if needed,
+  /// then starts DNS VPN service.
   Future<bool> startProtection() async {
     if (busy) return false;
+
     busy = true;
     error = null;
     notifyListeners();
+
     try {
-      // Best-effort sync before starting so local blocklist is up to date even offline afterwards.
       await syncThreatList(silent: true);
+
       final outcome = await _bridge.prepareAndStart();
+
       status = outcome.status;
+
       if (!outcome.started) {
         error = AppStrings.current.vpnConsentDeclined;
         return false;
       }
+
       try {
         await _dashboard.setProtection(true);
       } on ApiException {
         // Keep local VPN protection active even if backend sync fails offline.
       }
+
       history = await _bridge.getHistory();
+      chromeUrls = await _bridge.getChromeUrls();
+
       await _eventSync.sync(history);
+
       return true;
     } finally {
       busy = false;
@@ -114,11 +157,14 @@ class AndroidProtectionController extends ChangeNotifier {
 
   Future<void> stopProtection() async {
     if (busy) return;
+
     busy = true;
     error = null;
     notifyListeners();
+
     try {
       status = await _bridge.stop();
+
       try {
         await _dashboard.setProtection(false);
       } on ApiException {
@@ -130,14 +176,20 @@ class AndroidProtectionController extends ChangeNotifier {
     }
   }
 
-  Future<void> updatePreferences({bool? blockPhishing, bool? notifySuspicious}) async {
+  Future<void> updatePreferences({
+    bool? blockPhishing,
+    bool? notifySuspicious,
+  }) async {
     final nextBlock = blockPhishing ?? status.blockPhishing;
     final nextNotify = notifySuspicious ?? status.notifySuspicious;
+
     status = await _bridge.updatePreferences(
       blockPhishing: nextBlock,
       notifySuspicious: nextNotify,
     );
+
     notifyListeners();
+
     try {
       await _dashboard.updatePreferences(
         blockPhishing: nextBlock,
@@ -150,8 +202,11 @@ class AndroidProtectionController extends ChangeNotifier {
 
   Future<void> clearHistory() async {
     await _bridge.clearHistory();
+
     history = const [];
+
     status = await _bridge.getStatus();
+
     notifyListeners();
   }
 
